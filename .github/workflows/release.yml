@@ -43,7 +43,7 @@ jobs:
           go-version-file: ${{ inputs.cli }}/go.mod
           cache-dependency-path: ${{ inputs.cli }}/go.sum
       - if: inputs.cli == 'otelgenie'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
