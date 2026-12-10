@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code SessionStart hook for term.ab18.in, installed and kept up to
-# date by the webtty server on every start (nodes/ab/webtty/server/src/
-# share-hook.sh in the homelab repo): local edits are overwritten.
+# date by the webtty server on every start (webtty/server/src/share-hook.sh
+# in the cli repo): local edits are overwritten.
 #
 # Runs before the first prompt (and on resume, /clear and compaction) to give
 # the session its share space: creates <share dir>/s/<session-id>/ with a
