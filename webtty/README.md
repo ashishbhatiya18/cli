@@ -18,13 +18,35 @@ On every start the server installs, over SFTP as the SSH user:
 
 Settings (all optional): `SHARE_BASE_URL` (default `https://term.ab18.in/share`), `SHARE_DIR` (default `~/share`), `CLAUDE_PROJECTS_DIR` (default `~/.claude/projects`). Sessions started before the hook was installed have no share space until they're resumed or restarted.
 
-## Host Setup on Node `ab` (`dietpi-l`)
+## Install
 
-1. Run the host setup script on `ab`:
-   ```sh
-   sudo bash scripts/setup-host.sh
-   ```
-2. Copy the printed `SHA256:...` host fingerprint into `SSH_HOST_FINGERPRINT` in `compose.yaml`.
-3. Install `claude` and `agy` for the `webtty` user (or globally in `/usr/local/bin`), and ensure `/home/dietpi/localstack/secrets/webtty/ssh_key` is readable by uid `1000`.
-4. Ensure host firewall (`ufw`/`nftables`) allows TCP `22` from `11.11.11.0/24` (`internal_bridge` subnet) to `11.11.11.1`.
-5. Push to `main` (builds `ghcr.io/ashishbhatiya18/webtty:latest`), apply Cloudflare ingress with `home cloud apply`, and deploy with `home deploy dietpi-l`.
+```sh
+brew install ashishbhatiya18/tap/webtty
+```
+
+Or download the static executable (`webtty_<os>_<arch>`, macOS and Linux) from the
+[`webtty-v*` releases](https://github.com/ashishbhatiya18/cli/releases). The homelab's
+`term.ab18.in` container image is that Linux executable in a `FROM scratch` image, built by
+the homelab repo (`nodes/ab/webtty`), which also has the host setup.
+
+## Configuration
+
+Environment variables: `PORT` (7681), `SSH_HOST`, `SSH_PORT` (22), `SSH_USER`, `SSH_KEY_FILE`,
+`SSH_HOST_FINGERPRINT` (`SHA256:…`; `SSH_ALLOW_INSECURE_HOST_KEY=true` only to test),
+`WORKSPACE_ROOT`, `MAX_CONCURRENT_SESSIONS`, `MAX_WS_PAYLOAD_BYTES`, `ALLOW_FILE_WRITE`,
+`ALLOW_OAUTH_RELAY`, `ALLOWED_ORIGINS`, and the share settings above.
+
+```sh
+SSH_HOST=10.10.10.11 SSH_USER=webtty SSH_KEY_FILE=~/.ssh/webtty \
+  SSH_HOST_FINGERPRINT=SHA256:… webtty      # then open http://127.0.0.1:7681
+```
+
+## Develop
+
+```sh
+(cd web && npm ci && npm run build)   # the server embeds web/dist
+(cd server && cargo test && cargo run --release)
+../scripts/build.sh webtty            # every platform into ../dist/ (macOS; needs cargo-zigbuild)
+```
+
+Release: push a `webtty-vX.Y.Z` tag (see the repository README).

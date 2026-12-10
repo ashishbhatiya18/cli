@@ -32,6 +32,22 @@ updates:
       common-go:
         patterns: ["*"]
 
+  - package-ecosystem: cargo
+    directory: /webtty/server
+    schedule:
+      interval: weekly
+    groups:
+      webtty-cargo:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /webtty/web
+    schedule:
+      interval: weekly
+    groups:
+      webtty-npm:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        cli: [home, down, otelgenie]
+        cli: [home, down, otelgenie, webtty]
     # One tag at a time per CLI, so two merges can't claim the same version.
     concurrency:
       group: dependabot-release-${{ matrix.cli }}
