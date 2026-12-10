@@ -13,7 +13,7 @@ DOWN_CONFIG=/tmp/x.yaml ./down …   # scratch config; XDG_CACHE_HOME moves the 
 
 `internal/aria`'s resume test starts a real aria2c (skipped when it isn't installed). Prompts (`--select`, `down clean`) read `/dev/tty`.
 
-Releasing: push a `down-cli-vX.Y.Z` tag. `.github/workflows/down-cli.yml` tests, publishes darwin arm64/amd64 archives with `oras` as `ghcr.io/ashishbhatiya18/down-cli` and rewrites `Formula/down.rb` in the tap (same scheme as home-cli), and attaches linux amd64/arm64 archives plus `checksums.txt` to a GitHub release named after the tag (`--latest=false`; `install.sh` picks the highest `down-cli-v*` itself). `doctor`'s fix hints are Homebrew on macOS and the install script elsewhere.
+This project lives in `down/` of the `ashishbhatiya18/cli` repo. Releasing: push a `down-vX.Y.Z` tag. `.github/workflows/down.yml` (repo root) tests, then `release.yml` builds darwin and linux amd64/arm64 with `scripts/build.sh down`, attaches the plain executables, archives and `checksums.txt` to a GitHub release named after the tag (`--latest=false`; `install.sh` picks the highest `down-v*` itself), and writes `Formula/down.rb` in the tap from `down/formula.sh`. `doctor`'s fix hints are Homebrew on macOS and the install script elsewhere.
 
 ## Architecture
 

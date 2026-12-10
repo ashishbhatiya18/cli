@@ -1,41 +1,40 @@
 #!/usr/bin/env bash
-# Prints the Homebrew formula for one release. It installs the program that
-# the release holds, already built: no source code reaches the machine.
+# Writes otelgenie.rb for one release into a tap's Formula dir. It installs the
+# program that the GitHub release holds, already built: no source code
+# reaches the machine.
 #
-#   scripts/formula.sh VERSION > Formula/otelgenie.rb
-#
-# Reads dist/checksums.txt, as written by scripts/build-cli.sh.
+#   otelgenie/formula.sh VERSION FORMULA_DIR   (after scripts/build.sh otelgenie)
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-version="${1:?say which version}"
-version="${version#v}"
-base="https://github.com/ashishbhatiya18/otelgenie/releases/download/v$version"
+version="${1:?VERSION}" out="${2:?FORMULA_DIR}"
+base="https://github.com/ashishbhatiya18/cli/releases/download/otelgenie-v$version"
 sum() { awk -v f="$1" '$2 == f {print $1}' "$root/dist/checksums.txt" | grep . || { echo "no checksum for $1" >&2; exit 1; }; }
 
-cat <<RUBY
+cat > "$out/otelgenie.rb" <<RUBY
 class Otelgenie < Formula
   desc "From a collector endpoint to working OpenTelemetry, guided, on your own machine"
-  homepage "https://github.com/ashishbhatiya18/otelgenie"
+  homepage "https://github.com/ashishbhatiya18/cli/tree/main/otelgenie"
+  version "$version"
 
   on_macos do
     on_arm do
-      url "$base/otelgenie-darwin-arm64.tar.gz"
-      sha256 "$(sum otelgenie-darwin-arm64.tar.gz)"
+      url "$base/otelgenie_darwin_arm64.tar.gz"
+      sha256 "$(sum otelgenie_darwin_arm64.tar.gz)"
     end
     on_intel do
-      url "$base/otelgenie-darwin-amd64.tar.gz"
-      sha256 "$(sum otelgenie-darwin-amd64.tar.gz)"
+      url "$base/otelgenie_darwin_amd64.tar.gz"
+      sha256 "$(sum otelgenie_darwin_amd64.tar.gz)"
     end
   end
   on_linux do
     on_arm do
-      url "$base/otelgenie-linux-arm64.tar.gz"
-      sha256 "$(sum otelgenie-linux-arm64.tar.gz)"
+      url "$base/otelgenie_linux_arm64.tar.gz"
+      sha256 "$(sum otelgenie_linux_arm64.tar.gz)"
     end
     on_intel do
-      url "$base/otelgenie-linux-amd64.tar.gz"
-      sha256 "$(sum otelgenie-linux-amd64.tar.gz)"
+      url "$base/otelgenie_linux_amd64.tar.gz"
+      sha256 "$(sum otelgenie_linux_amd64.tar.gz)"
     end
   end
 

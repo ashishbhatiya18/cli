@@ -1,0 +1,54 @@
+# down: test on every change to down/. On a down-vX.Y.Z tag, or by hand for an
+# existing tag (Run workflow), release it with release.yml.
+name: down
+
+on:
+  push:
+    branches: [main]
+    tags: ["down-v*"]
+    paths:
+      - down/**
+      - scripts/build.sh
+      - .github/workflows/down.yml
+      - .github/workflows/release.yml
+  pull_request:
+    paths:
+      - down/**
+      - scripts/build.sh
+      - .github/workflows/down.yml
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish (e.g. down-v1.2.3)"
+        required: true
+
+jobs:
+  test:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: down
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: down/go.mod
+          cache-dependency-path: down/go.sum
+      - run: brew install aria2
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -o down ./cmd/down && ./down version
+  release:
+    needs: test
+    if: startsWith(inputs.tag || github.ref_name, 'down-v')
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+    with:
+      cli: down
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets:
+      TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}

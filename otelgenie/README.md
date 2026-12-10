@@ -24,7 +24,8 @@ otelgenie install       # keep the page running, always at http://127.0.0.1:1111
 Homebrew installs the program as it was built for the release; no source code is downloaded.
 `otelgenie install` registers it as a Homebrew service, so it starts at login and is restarted
 if it stops; `otelgenie uninstall` stops it. `otelgenie serve` runs it in a terminal instead.
-Windows and Linux builds are on the [releases page](https://github.com/ashishbhatiya18/otelgenie/releases).
+Or download the program for macOS, Linux or Windows from the
+[`otelgenie-v*` releases](https://github.com/ashishbhatiya18/cli/releases); it is a single file.
 
 The page produces one bundle: `README.md` (the install guide), `otelgenie.sh` and every file
 they refer to. The bundle is carried into the airgapped environment, where `otelgenie.sh`
@@ -34,9 +35,10 @@ checks, installs and validates.
   machine already does (SSH key or credential helper). A template with problems is reported
   and not put in place of the one in use.
 - `template-url` may also be a folder; it is then read as it is, every time the page loads.
-- Build the program with `scripts/build-cli.sh VERSION`; the results are in `dist/`.
-- A tag such as `v0.3.0` makes GitHub Actions build every platform, publish the release and
-  update the Homebrew tap (the last needs the secret `HOMEBREW_TAP_TOKEN`).
+- Build the program with `scripts/build.sh otelgenie VERSION` (from the repository root); the
+  results are in `dist/`.
+- A tag such as `otelgenie-v0.3.1` makes GitHub Actions build every platform, publish the
+  release and update the Homebrew tap (see the repository README).
 
 ## What the user needs to know
 
@@ -55,7 +57,7 @@ the server and pastes back, or from defaults.
 | `engine/` | All logic: catalog, fingerprint, event log, steps, file generation, replay, PDF. Pure Go, tested natively. |
 | `web/` | The page. `lib/engine.ts` and `lib/db.ts` talk to the program that serves it. |
 | `cmd/otelgenie/` | The `otelgenie` program: serves the page, runs the engine for it, stores what it remembers, and fetches the template. |
-| `scripts/build-cli.sh` | Builds the program, with the page inside it, for every platform. |
+| `formula.sh` | Writes the Homebrew formula for a release (`../scripts/build.sh otelgenie` builds it). |
 | `template-starter/` | A starter template repository. Copy it into its own GitHub repo. |
 
 ## Templates
@@ -166,9 +168,9 @@ where each image is expected.
 
 ```sh
 go test ./...                              # engine and program
-scripts/build-cli.sh 0.0.0-dev             # the page and the program, into dist/
-dist/otelgenie-darwin-arm64 config template-url "$PWD/template-starter"
-dist/otelgenie-darwin-arm64 serve --open
+../scripts/build.sh otelgenie              # the page and the program, into ../dist/
+../dist/otelgenie_darwin_arm64 config template-url "$PWD/template-starter"
+../dist/otelgenie_darwin_arm64 serve --open
 ```
 
 Needs Go 1.22 or newer and Node. To work on the page with a development server, see

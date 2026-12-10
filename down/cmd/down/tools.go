@@ -16,7 +16,7 @@ import (
 	"github.com/ashishbhatiya18/down/internal/ui"
 )
 
-const installScript = "curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/homelab/main/down-cli/install.sh | sh"
+const installScript = "curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/cli/main/down/install.sh | sh"
 
 // fix is how to install a missing tool here: Homebrew on macOS, the
 // install script (which installs every tool) elsewhere.

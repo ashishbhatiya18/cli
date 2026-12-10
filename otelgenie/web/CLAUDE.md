@@ -21,7 +21,7 @@ The project root is the parent directory (`..`), which holds `go.mod` (module `o
 # from the project root
 go test ./...                                   # engine and program
 go test ./engine/ -run TestVerifyNamesTheRealCause -v    # single test
-scripts/build-cli.sh [VERSION]                  # page + program for every platform -> dist/
+../scripts/build.sh otelgenie [VERSION]       # page + program for every platform -> ../dist/
 go run ./cmd/otelgenie serve --ui web/out       # serve a built page without rebuilding the program
 # End-to-end on a systemd container with a real collector; needs podman:
 OTELGENIE_E2E_RPM=/path/to/otelcol-contrib_<version>_linux_<arch>.rpm go test ./engine -run LinuxEndToEnd -v
@@ -31,15 +31,15 @@ npm run build    # next build (-> out/) + scripts/gen-headers.mjs
 npx tsc --noEmit # typecheck only; there is no lint script and there are no JS tests
 ```
 
-The page does nothing on its own: it needs the program. To work on it with `npm run dev`, run `go run ./cmd/otelgenie serve --allow-origin http://localhost:3000` beside it and start the dev server with `NEXT_PUBLIC_OTELGENIE_API=http://127.0.0.1:11111`. A change to `engine/` or `cmd/otelgenie/` needs the program restarted; a change to the page needs `npm run build` (and, for the embedded copy, `scripts/build-cli.sh`).
+The page does nothing on its own: it needs the program. To work on it with `npm run dev`, run `go run ./cmd/otelgenie serve --allow-origin http://localhost:3000` beside it and start the dev server with `NEXT_PUBLIC_OTELGENIE_API=http://127.0.0.1:11111`. A change to `engine/` or `cmd/otelgenie/` needs the program restarted; a change to the page needs `npm run build` (and, for the embedded copy, `scripts/build.sh otelgenie` from the repo root).
 
 ## Who uses what
 
 Engineering authors the template (a git repository, usually on GitHub Enterprise). The observability team is the user of everything else: they install the `otelgenie` program, run `otelgenie update` and `otelgenie serve`, fill in the page, download the bundle (`README.md`, `otelgenie.sh` and the files), and carry it into the airgapped environment, where `otelgenie.sh` does the work.
 
-Releases: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds every platform, publishes the archives (each holds only the program) with `checksums.txt`, and, when the secret `HOMEBREW_TAP_TOKEN` is set, writes `Formula/otelgenie.rb` in `ashishbhatiya18/homebrew-tap` from `scripts/formula.sh`. The formula's `service` block runs `otelgenie serve --addr 127.0.0.1:11111`; `otelgenie install` only asks Homebrew to start that service. The port is fixed (`defaultAddr`).
+Releases: pushing a tag `otelgenie-vX.Y.Z` runs `.github/workflows/otelgenie.yml` (repository root), whose release job (`release.yml`, via `scripts/build.sh otelgenie`) builds every platform, publishes the plain programs and their archives (each holds only the program) with `checksums.txt`, and writes `Formula/otelgenie.rb` in `ashishbhatiya18/homebrew-tap` from `otelgenie/formula.sh`. The formula's `service` block runs `otelgenie serve --addr 127.0.0.1:11111`; `otelgenie install` only asks Homebrew to start that service. The port is fixed (`defaultAddr`).
 
-`scripts/build-cli.sh [VERSION]` builds the page, copies `web/out` into `cmd/otelgenie/ui` (embedded with `go:embed`) and builds the program for every platform into `dist/`.
+`scripts/build.sh otelgenie [VERSION]` (repo root) builds the page, copies `web/out` into `cmd/otelgenie/ui` (embedded with `go:embed`) and builds the program for every platform into `dist/` at the repo root.
 
 The page asks `/api/template` (`lib/cli.ts`) on every load and uses what comes back, so there is no stale template and the one-time setup has no template step. The program's settings and everything the page stores live under the user's config directory (`OTELGENIE_HOME` overrides): `config.json`, `fetched.json`, the fetched `template/`, and `data/`. A template address that is a folder is read live and never fetched. For an `https://` address `update` tries git's own credentials, then a token (environment, or `gh auth token`), then the same repository over SSH.
 

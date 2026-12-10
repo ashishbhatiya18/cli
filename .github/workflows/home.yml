@@ -1,0 +1,53 @@
+# home: test on every change to home/. On a home-vX.Y.Z tag, or by hand for an
+# existing tag (Run workflow), release it with release.yml.
+name: home
+
+on:
+  push:
+    branches: [main]
+    tags: ["home-v*"]
+    paths:
+      - home/**
+      - scripts/build.sh
+      - .github/workflows/home.yml
+      - .github/workflows/release.yml
+  pull_request:
+    paths:
+      - home/**
+      - scripts/build.sh
+      - .github/workflows/home.yml
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish (e.g. home-v1.2.3)"
+        required: true
+
+jobs:
+  test:
+    runs-on: macos-latest # home shells out to osascript/security and its tests expect it
+    defaults:
+      run:
+        working-directory: home
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: home/go.mod
+          cache-dependency-path: home/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -o home ./cmd/home && ./home version
+  release:
+    needs: test
+    if: startsWith(inputs.tag || github.ref_name, 'home-v')
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+    with:
+      cli: home
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets:
+      TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}

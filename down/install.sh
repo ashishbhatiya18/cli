@@ -1,15 +1,15 @@
 #!/bin/sh
 # Installs (or upgrades) down on a Debian/Ubuntu machine such as node ab:
-#   - down itself, from the newest down-cli-v* GitHub release (or $DOWN_VERSION)
+#   - down itself, from the newest down-v* GitHub release (or $DOWN_VERSION)
 #   - aria2, ffmpeg and 7zip from apt
 #   - yt-dlp and deno as their official standalone binaries (Debian's yt-dlp
 #     is too old for YouTube; yt-dlp needs deno as its JavaScript runtime)
 # Everything goes to /usr/local/bin. Re-run it to upgrade; it is idempotent.
 #
-#   curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/homelab/main/down-cli/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/cli/main/down/install.sh | sh
 set -eu
 
-REPO=ashishbhatiya18/homelab
+REPO=ashishbhatiya18/cli
 BIN=/usr/local/bin
 
 say() { printf '==> %s\n' "$*"; }
@@ -40,14 +40,14 @@ curl -fsSLo "$tmp/deno.zip" "https://github.com/denoland/deno/releases/latest/do
 unzip -qo "$tmp/deno.zip" deno -d "$tmp"
 $sudo install -m 755 "$tmp/deno" "$BIN/deno"
 
-tag="${DOWN_VERSION:+down-cli-v${DOWN_VERSION#v}}"
+tag="${DOWN_VERSION:+down-v${DOWN_VERSION#v}}"
 if [ -z "$tag" ]; then
   tag=$(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=100" |
-        grep -o '"tag_name": *"down-cli-v[^"]*"' | sed 's/.*"\(down-cli-v[^"]*\)"/\1/' |
+        grep -o '"tag_name": *"down-v[^"]*"' | sed 's/.*"\(down-v[^"]*\)"/\1/' |
         sort -V | tail -1)
-  [ -n "$tag" ] || die "no down-cli release found on $REPO"
+  [ -n "$tag" ] || die "no down release found on $REPO"
 fi
-say "down ${tag#down-cli-v}"
+say "down ${tag#down-v}"
 base="https://github.com/$REPO/releases/download/$tag"
 curl -fsSLo "$tmp/down.tar.gz" "$base/down_linux_$arch.tar.gz"
 curl -fsSLo "$tmp/checksums.txt" "$base/checksums.txt"

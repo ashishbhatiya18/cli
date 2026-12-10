@@ -51,10 +51,10 @@ speed limits, extra trackers, extraction, flattening and the junk patterns.
 ## Linux (node ab)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/homelab/main/down-cli/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/cli/main/down/install.sh | sh
 ```
 
-Debian/Ubuntu, amd64 or arm64. It installs `down` from the newest `down-cli-v*`
+Debian/Ubuntu, amd64 or arm64. It installs `down` from the newest `down-v*`
 GitHub release (checksum-verified) into `/usr/local/bin`, aria2, ffmpeg and 7zip
 from apt, and the official standalone yt-dlp and deno (Debian's yt-dlp is too
 old for YouTube). Re-run it to upgrade everything; `DOWN_VERSION=0.1.0` pins a

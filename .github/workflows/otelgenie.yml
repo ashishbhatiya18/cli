@@ -1,0 +1,62 @@
+# otelgenie: test on every change to otelgenie/. On a otelgenie-vX.Y.Z tag, or by hand for an
+# existing tag (Run workflow), release it with release.yml.
+name: otelgenie
+
+on:
+  push:
+    branches: [main]
+    tags: ["otelgenie-v*"]
+    paths:
+      - otelgenie/**
+      - scripts/build.sh
+      - .github/workflows/otelgenie.yml
+      - .github/workflows/release.yml
+  pull_request:
+    paths:
+      - otelgenie/**
+      - scripts/build.sh
+      - .github/workflows/otelgenie.yml
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish (e.g. otelgenie-v1.2.3)"
+        required: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: otelgenie
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: otelgenie/go.mod
+          cache-dependency-path: otelgenie/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: otelgenie/web/package-lock.json
+      - run: go vet ./...
+      - run: go test ./...
+      - run: npm ci && npx tsc --noEmit
+        working-directory: otelgenie/web
+      # Every platform must at least compile, with the page inside.
+      - run: scripts/build.sh otelgenie
+        working-directory: .
+  release:
+    needs: test
+    if: startsWith(inputs.tag || github.ref_name, 'otelgenie-v')
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+    with:
+      cli: otelgenie
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets:
+      TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}

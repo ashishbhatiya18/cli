@@ -1,0 +1,89 @@
+# Called by home.yml, down.yml and otelgenie.yml on a <cli>-vX.Y.Z tag:
+#   1. scripts/build.sh builds the CLI for every platform it ships on;
+#   2. a GitHub release named after the tag gets the plain executables, their
+#      archives and checksums.txt (direct downloads, install scripts);
+#   3. <cli>/formula.sh writes its formula(s) into ashishbhatiya18/homebrew-tap,
+#      downloading from that release.
+#
+# Pushing to the tap uses TAP_DEPLOY_KEY: the private half of a read-write
+# deploy key on homebrew-tap, so this repository can write to that one only.
+#
+# Every step is idempotent: re-run it for an existing tag with
+# Actions → <cli> → Run workflow.
+name: release
+
+on:
+  workflow_call:
+    inputs:
+      cli:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+    secrets:
+      TAP_DEPLOY_KEY:
+        required: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      CLI: ${{ inputs.cli }}
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ inputs.cli }}/go.mod
+          cache-dependency-path: ${{ inputs.cli }}/go.sum
+      - if: inputs.cli == 'otelgenie'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: otelgenie/web/package-lock.json
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          case "$TAG" in "$CLI"-v*) ;; *) echo "$TAG is not a $CLI-v* tag" >&2; exit 1 ;; esac
+          echo "VERSION=${TAG#"$CLI"-v}" >> "$GITHUB_ENV"
+          scripts/build.sh "$CLI" "$TAG"
+
+      - name: GitHub release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            # Not "latest": the repository's releases belong to several CLIs.
+            gh release create "$TAG" dist/* --latest=false --title "$CLI $VERSION" \
+              --notes "Homebrew: \`brew install ashishbhatiya18/tap/$CLI\` · or download the executable for your platform below (checksums.txt)."
+          fi
+
+      - name: Update the Homebrew tap
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$TAP_DEPLOY_KEY" > ~/.ssh/tap_key && chmod 600 ~/.ssh/tap_key
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/tap_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone -q git@github.com:ashishbhatiya18/homebrew-tap.git tap
+          "$CLI/formula.sh" "$VERSION" tap/Formula
+          cd tap
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "The tap already has $CLI $VERSION."
+            exit 0
+          fi
+          git config user.name "cli release bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add Formula
+          git commit -q -m "$CLI $VERSION"
+          git push -q
