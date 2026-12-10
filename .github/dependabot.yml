@@ -24,6 +24,14 @@ updates:
       otelgenie-go:
         patterns: ["*"]
 
+  - package-ecosystem: gomod
+    directory: /common
+    schedule:
+      interval: weekly
+    groups:
+      common-go:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

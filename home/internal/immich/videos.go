@@ -28,6 +28,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ashishbhatiya18/cli/common/size"
 	"github.com/ashishbhatiya18/home/internal/homecfg"
 	"github.com/ashishbhatiya18/home/internal/remote"
 )
@@ -98,7 +99,7 @@ type Summary struct {
 }
 
 func (s Summary) String() string {
-	msg := fmt.Sprintf("%d treated (saved %s), %d skipped, %d failed", s.Done, Human(s.Saved), s.Skipped, len(s.Failed))
+	msg := fmt.Sprintf("%d treated (saved %s), %d skipped, %d failed", s.Done, size.Bytes(s.Saved), s.Skipped, len(s.Failed))
 	if s.Left > 0 {
 		msg += fmt.Sprintf(", %d left", s.Left)
 	}
@@ -195,10 +196,10 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 		var total int64
 		for _, a := range todo {
 			total += a.Size
-			x.Logf("%8s  %5.1f Mbps  %s  %s", Human(a.Size), a.Mbps(), a.Owner, a.Path)
+			x.Logf("%8s  %5.1f Mbps  %s  %s", size.Bytes(a.Size), a.Mbps(), a.Owner, a.Path)
 		}
 		sum.Left = len(todo)
-		x.Logf("%d videos to check (%s)", len(todo), Human(total))
+		x.Logf("%d videos to check (%s)", len(todo), size.Bytes(total))
 		return sum, nil
 	}
 	if err := st.Save(x.StatePath); err != nil {
@@ -232,7 +233,7 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 			}
 			break
 		}
-		x.Logf("[%d/%d] %s (%s, %s)", i+1, len(todo), a.Path, Human(a.Size), a.Owner)
+		x.Logf("[%d/%d] %s (%s, %s)", i+1, len(todo), a.Path, size.Bytes(a.Size), a.Owner)
 		e := x.one(ctx, a, dir)
 		if ctx.Err() != nil || e.Result == "paused" { // not the video's fault: try it next time
 			sum.Left, sum.Stopped, sum.Resume = len(todo)-i, "interrupted", true
@@ -253,7 +254,7 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 		case "done":
 			sum.Done++
 			sum.Saved += e.From - e.To
-			x.Logf("  ✓ %s → %s", Human(e.From), Human(e.To))
+			x.Logf("  ✓ %s → %s", size.Bytes(e.From), size.Bytes(e.To))
 		case "skipped":
 			sum.Skipped++
 			x.Logf("  – skipped: %s", e.Note)
@@ -557,15 +558,4 @@ func lastLine(b []byte) string {
 		s = s[i+1:]
 	}
 	return s
-}
-
-func Human(n int64) string {
-	f := float64(n)
-	for _, u := range []string{"B", "KB", "MB", "GB"} {
-		if math.Abs(f) < 1024 {
-			return fmt.Sprintf("%.1f %s", f, u)
-		}
-		f /= 1024
-	}
-	return fmt.Sprintf("%.1f TB", f)
 }

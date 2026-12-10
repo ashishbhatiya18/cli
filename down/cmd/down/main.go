@@ -18,6 +18,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ashishbhatiya18/cli/common/prompt"
+	"github.com/ashishbhatiya18/cli/common/size"
 	"github.com/ashishbhatiya18/down/internal/aria"
 	"github.com/ashishbhatiya18/down/internal/clean"
 	"github.com/ashishbhatiya18/down/internal/config"
@@ -286,9 +288,9 @@ func (r *runner) report(s summary) {
 	default:
 		where = fmt.Sprintf(" → %s (%d items)", tilde(filepath.Dir(s.published[0])), len(s.published))
 	}
-	msg := fmt.Sprintf("✓ %s  %s in %s%s", s.name, ui.Bytes(s.size), ui.Duration(time.Since(s.start)), where)
+	msg := fmt.Sprintf("✓ %s  %s in %s%s", s.name, size.Bytes(s.size), ui.Duration(time.Since(s.start)), where)
 	if s.removed > 0 {
-		msg += fmt.Sprintf(" · cleaned %d files (%s)", s.removed, ui.Bytes(s.freed))
+		msg += fmt.Sprintf(" · cleaned %d files (%s)", s.removed, size.Bytes(s.freed))
 	}
 	r.line.Info("%s", msg)
 }
@@ -588,14 +590,14 @@ func (r *runner) selector(staging string) func(string, []aria.File) ([]int, erro
 			if !isKept[f.Index] {
 				mark = "  (junk)"
 			}
-			fmt.Fprintf(os.Stderr, "  %3d  %10s  %s%s\n", f.Index, ui.Bytes(f.Length), rels[i], mark)
+			fmt.Fprintf(os.Stderr, "  %3d  %10s  %s%s\n", f.Index, size.Bytes(f.Length), rels[i], mark)
 		}
 		def := "all but junk"
 		if len(keep) == len(all) {
 			def = "all"
 		}
 		for {
-			a, err := ui.Ask(fmt.Sprintf("Files to download (e.g. 1,3-5 or all) [%s]: ", def))
+			a, err := prompt.Line(fmt.Sprintf("Files to download (e.g. 1,3-5 or all) [%s]: ", def))
 			if err != nil {
 				return nil, err
 			}

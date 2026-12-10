@@ -1,10 +1,8 @@
-// Package ui draws a single updating status line on stderr and formats sizes
-// and durations.
+// Package ui draws a single updating status line on stderr and formats
+// durations and progress.
 package ui
 
 import (
-	"bufio"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -12,6 +10,8 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/term"
+
+	"github.com/ashishbhatiya18/cli/common/size"
 )
 
 // Line is the live status line. On a non-terminal, updates are dropped and
@@ -67,23 +67,6 @@ func Truncate(s string, n int) string {
 	return string(r[:n-1]) + "…"
 }
 
-// Bytes formats a size in binary units: 512 B, 3.4 MiB.
-func Bytes(n int64) string {
-	if n < 1024 {
-		return fmt.Sprintf("%d B", n)
-	}
-	f, units := float64(n), []string{"KiB", "MiB", "GiB", "TiB"}
-	i := -1
-	for f >= 1024 && i < len(units)-1 {
-		f /= 1024
-		i++
-	}
-	if f >= 100 {
-		return fmt.Sprintf("%.0f %s", f, units[i])
-	}
-	return fmt.Sprintf("%.1f %s", f, units[i])
-}
-
 // Duration formats d compactly: 45s, 3m10s, 1h05m.
 func Duration(d time.Duration) string {
 	d = d.Round(time.Second)
@@ -101,36 +84,15 @@ func Duration(d time.Duration) string {
 func Progress(done, total, speed int64) string {
 	var b strings.Builder
 	if total > 0 {
-		fmt.Fprintf(&b, "%3.0f%% %s/%s", float64(done)*100/float64(total), Bytes(done), Bytes(total))
+		fmt.Fprintf(&b, "%3.0f%% %s/%s", float64(done)*100/float64(total), size.Bytes(done), size.Bytes(total))
 	} else {
-		b.WriteString(Bytes(done))
+		b.WriteString(size.Bytes(done))
 	}
 	if speed > 0 {
-		fmt.Fprintf(&b, " · %s/s", Bytes(speed))
+		fmt.Fprintf(&b, " · %s/s", size.Bytes(speed))
 		if total > done {
 			fmt.Fprintf(&b, " · ETA %s", Duration(time.Duration(float64(total-done)/float64(speed)*float64(time.Second))))
 		}
 	}
 	return b.String()
-}
-
-// Ask reads one line from the terminal (so it works while stdin is piped).
-func Ask(prompt string) (string, error) {
-	t, err := os.OpenFile("/dev/tty", os.O_RDWR, 0)
-	if err != nil {
-		return "", errors.New("this needs an interactive terminal")
-	}
-	defer t.Close()
-	fmt.Fprint(t, prompt)
-	s, err := bufio.NewReader(t).ReadString('\n')
-	if err != nil && s == "" {
-		return "", err
-	}
-	return strings.TrimSpace(s), nil
-}
-
-// Confirm asks a yes/no question; the default is no.
-func Confirm(prompt string) bool {
-	a, err := Ask(prompt + " [y/N] ")
-	return err == nil && (strings.EqualFold(a, "y") || strings.EqualFold(a, "yes"))
 }

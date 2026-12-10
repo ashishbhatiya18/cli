@@ -12,9 +12,17 @@ import (
 	"golang.org/x/term"
 )
 
-// PassphraseEnv lets automated tests supply the password. Never set it for
-// the service: daily backups do not need a password at all.
-const PassphraseEnv = "HOME_BR_PASSPHRASE"
+// PassphraseEnv names an environment variable that, when set, answers
+// Password without a terminal: for automated tests only. Empty (the default)
+// disables it; a CLI that wants it sets it once in main.
+var PassphraseEnv string
+
+func passphrase() string {
+	if PassphraseEnv == "" {
+		return ""
+	}
+	return os.Getenv(PassphraseEnv)
+}
 
 func tty() (*os.File, error) {
 	f, err := os.OpenFile("/dev/tty", os.O_RDWR, 0)
@@ -26,7 +34,7 @@ func tty() (*os.File, error) {
 
 // Password asks for a password without echoing it.
 func Password(label string) (string, error) {
-	if v := os.Getenv(PassphraseEnv); v != "" {
+	if v := passphrase(); v != "" {
 		return v, nil
 	}
 	t, err := tty()
@@ -49,7 +57,7 @@ func NewPassword(label string) (string, error) {
 	if len(p1) < 12 {
 		return "", errors.New("use at least 12 characters")
 	}
-	if os.Getenv(PassphraseEnv) != "" {
+	if passphrase() != "" {
 		return p1, nil
 	}
 	p2, err := Password("Repeat password: ")

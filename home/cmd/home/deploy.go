@@ -15,6 +15,8 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/ashishbhatiya18/cli/common/brew"
+	"github.com/ashishbhatiya18/cli/common/size"
 	brcli "github.com/ashishbhatiya18/home/internal/br/cli"
 	"github.com/ashishbhatiya18/home/internal/check"
 	"github.com/ashishbhatiya18/home/internal/deploy"
@@ -296,7 +298,7 @@ func (a *app) cleanupJob(ctx context.Context, force bool) error {
 		if after != nil {
 			freed = rep.Used - after.Used
 		}
-		results = append(results, fmt.Sprintf("%s: freed %s", n.Name, node.Human(freed)))
+		results = append(results, fmt.Sprintf("%s: freed %s", n.Name, size.Bytes(freed)))
 	}
 	if !reached {
 		return nil // try again next run
@@ -371,7 +373,7 @@ func (a *app) jobsCmd(ctx context.Context, args []string) error {
 	fmt.Fprintln(w, "JOB\tBREW SERVICE\tSTATE\tSCHEDULE\tLAST RUN")
 	for _, j := range service.Jobs {
 		state := "stopped"
-		if service.Loaded(service.Formula(j)) {
+		if brew.Loaded(service.Formula(j)) {
 			state = "running"
 		}
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", j, service.Formula(j), state, schedule[j], lastRun[j])

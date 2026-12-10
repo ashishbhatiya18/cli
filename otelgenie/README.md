@@ -173,7 +173,7 @@ go test ./...                              # engine and program
 ../dist/otelgenie_darwin_arm64 serve --open
 ```
 
-Needs Go 1.22 or newer and Node. To work on the page with a development server, see
+Needs Go 1.26 or newer and Node. To work on the page with a development server, see
 `web/CLAUDE.md`.
 
 ## Not built yet

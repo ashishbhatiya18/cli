@@ -22,13 +22,14 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"otelgenie/engine"
 	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
 	"time"
 
-	"otelgenie/engine"
+	"github.com/ashishbhatiya18/cli/common/brew"
 )
 
 //go:embed all:ui
@@ -41,7 +42,7 @@ const (
 	// The page is always at this address, so a bookmark keeps working and the
 	// background service and a hand-started copy cannot both be running unnoticed.
 	defaultAddr = "127.0.0.1:11111"
-	formula     = "ashishbhatiya18/tap/otelgenie"
+	formula     = brew.Tap + "otelgenie"
 	maxFile     = 512 * 1024
 )
 
@@ -695,12 +696,6 @@ func serve(args []string, out io.Writer) error {
 // "brew services" registers it with the system (launchd on a Mac, systemd on
 // Linux) so that it starts at login and is restarted if it stops.
 
-func brew(out, errOut io.Writer, args ...string) error {
-	cmd := exec.Command("brew", args...)
-	cmd.Stdout, cmd.Stderr = out, errOut
-	return cmd.Run()
-}
-
 func answering() bool {
 	conn, err := net.DialTimeout("tcp", defaultAddr, time.Second)
 	if err != nil {
@@ -711,14 +706,14 @@ func answering() bool {
 }
 
 func install(out, errOut io.Writer) error {
-	if _, err := exec.LookPath("brew"); err != nil {
+	if _, err := brew.Path(); err != nil {
 		return fmt.Errorf("the background service is run by Homebrew, which is not installed here. Install Homebrew, or keep \"otelgenie serve\" running yourself")
 	}
-	if brew(io.Discard, io.Discard, "list", "--formula", formula) != nil {
+	if !brew.Installed(formula) {
 		return fmt.Errorf("this copy of otelgenie was not installed with Homebrew, so Homebrew cannot run it as a service. Install it with: brew install %s", formula)
 	}
 	// restart rather than start: after an upgrade the service must run the new program.
-	if err := brew(out, errOut, "services", "restart", formula); err != nil {
+	if err := brew.Run(out, errOut, "services", "restart", formula); err != nil {
 		return fmt.Errorf("Homebrew could not start the service. If something else is using %s, stop it first; see: brew services info otelgenie", defaultAddr)
 	}
 	for i := 0; i < 20 && !answering(); i++ {
@@ -735,10 +730,10 @@ func install(out, errOut io.Writer) error {
 }
 
 func uninstall(out, errOut io.Writer) error {
-	if _, err := exec.LookPath("brew"); err != nil {
+	if _, err := brew.Path(); err != nil {
 		return fmt.Errorf("Homebrew is not installed here, so there is no background service to stop")
 	}
-	if err := brew(out, errOut, "services", "stop", formula); err != nil {
+	if err := brew.Run(out, errOut, "services", "stop", formula); err != nil {
 		return fmt.Errorf("Homebrew could not stop the service; see: brew services info otelgenie")
 	}
 	fmt.Fprintln(out, "The background service is stopped. Your settings and projects are kept.")

@@ -9,12 +9,14 @@ on:
     paths:
       - otelgenie/**
       - scripts/build.sh
+      - common/**
       - .github/workflows/otelgenie.yml
       - .github/workflows/release.yml
   pull_request:
     paths:
       - otelgenie/**
       - scripts/build.sh
+      - common/**
       - .github/workflows/otelgenie.yml
       - .github/workflows/release.yml
   workflow_dispatch:

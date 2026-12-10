@@ -13,6 +13,7 @@ import (
 
 	"filippo.io/age"
 
+	"github.com/ashishbhatiya18/cli/common/size"
 	"github.com/ashishbhatiya18/home/internal/br/archive"
 	"github.com/ashishbhatiya18/home/internal/br/keys"
 	"github.com/ashishbhatiya18/home/internal/br/manifest"
@@ -123,7 +124,7 @@ func (e *Engine) Run(ctx context.Context, force bool) error {
 		recovered := st.LastError != ""
 		st.LastSuccess, st.LastError, st.LastBackup = now, "", filepath.Base(b.Path)
 		if e.Cfg.Alerts.SuccessNotifications() || recovered {
-			msg := human(b.Size)
+			msg := size.Bytes(b.Size)
 			if rows := b.Rows; rows > 0 {
 				msg += fmt.Sprintf(" · %s rows", thousands(rows))
 			}
@@ -132,7 +133,7 @@ func (e *Engine) Run(ctx context.Context, force bool) error {
 			}
 			notify.Send("home: "+a.Name+" backed up ✓", msg)
 		}
-		e.Log.Printf("%s: backed up %s (%s)", a.Name, filepath.Base(b.Path), human(b.Size))
+		e.Log.Printf("%s: backed up %s (%s)", a.Name, filepath.Base(b.Path), size.Bytes(b.Size))
 		if _, err := e.Prune(a.Name, false); err != nil {
 			e.Log.Printf("%s: prune failed: %v", a.Name, err)
 			notify.Send("home: "+a.Name+" cleanup failed", err.Error())
@@ -232,14 +233,4 @@ func thousands(n int64) string {
 		s = s[:i] + "," + s[i:]
 	}
 	return s
-}
-
-func human(n int64) string {
-	switch {
-	case n >= 1<<20:
-		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
-	case n >= 1<<10:
-		return fmt.Sprintf("%.0f KB", float64(n)/(1<<10))
-	}
-	return fmt.Sprintf("%d B", n)
 }

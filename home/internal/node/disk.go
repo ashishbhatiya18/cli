@@ -213,17 +213,6 @@ func olderThan(createdAt string, days int) bool {
 	return err == nil && daysSince(t) > days
 }
 
-// Human formats bytes.
-func Human(b int64) string {
-	switch {
-	case b >= 1<<30:
-		return fmt.Sprintf("%.1f GB", float64(b)/(1<<30))
-	case b >= 1<<20:
-		return fmt.Sprintf("%.0f MB", float64(b)/(1<<20))
-	}
-	return fmt.Sprintf("%d KB", b>>10)
-}
-
 // leaves keeps the most specific large directories: a parent is dropped when
 // a child accounts for most of it, so the list points at the real culprits.
 func leaves(dirs []Dir, min int64) []Dir {

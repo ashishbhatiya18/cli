@@ -9,12 +9,14 @@ on:
     paths:
       - down/**
       - scripts/build.sh
+      - common/**
       - .github/workflows/down.yml
       - .github/workflows/release.yml
   pull_request:
     paths:
       - down/**
       - scripts/build.sh
+      - common/**
       - .github/workflows/down.yml
       - .github/workflows/release.yml
   workflow_dispatch:

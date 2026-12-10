@@ -1,6 +1,7 @@
 # cli
 
-Command-line tools, each in its own directory with its own Go module:
+Command-line tools, each in its own directory with its own Go module, plus
+[`common/`](common/), the code they share:
 
 | CLI | What it does | Platforms |
 |---|---|---|

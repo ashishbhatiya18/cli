@@ -14,11 +14,11 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/ashishbhatiya18/cli/common/prompt"
 	"github.com/ashishbhatiya18/home/internal/br/secret"
 	"github.com/ashishbhatiya18/home/internal/cloud"
 	"github.com/ashishbhatiya18/home/internal/cloudflare"
 	"github.com/ashishbhatiya18/home/internal/homecfg"
-	"github.com/ashishbhatiya18/home/internal/prompt"
 )
 
 // Keychain account of the Cloudflare API token.
