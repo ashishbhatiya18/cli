@@ -139,6 +139,7 @@ Immich videos (immich: in config.yaml; needs ffmpeg):
   home immich compress [--dry-run] [--limit N]   re-encode untreated videos (x265) on this Mac, verify,
                                              replace the originals in place, update Immich
   home immich status                         treated, skipped and failed videos, space saved
+  home immich retry                          try the failed videos again (from the next run)
 
 Background jobs (each its own brew service: home-backup, home-check, home-cleanup, home-deploy, home-videos):
   home jobs                         every job: service state, schedule, last run

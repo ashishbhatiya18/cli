@@ -47,7 +47,7 @@ func (a *app) immichRunner(logf func(string, ...any)) (*immich.Runner, error) {
 }
 
 func (a *app) immichCmd(ctx context.Context, args []string) error {
-	const usage = "usage: home immich compress [--dry-run] [--limit N] | home immich status"
+	const usage = "usage: home immich compress [--dry-run] [--limit N] | home immich status | home immich retry"
 	if len(args) == 0 {
 		return errors.New(usage)
 	}
@@ -76,6 +76,17 @@ func (a *app) immichCmd(ctx context.Context, args []string) error {
 		return nil
 	case "status":
 		return immichStatus()
+	case "retry":
+		n, err := immich.Retry(immichStatePath())
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			fmt.Println("no failed videos")
+			return nil
+		}
+		fmt.Printf("%d failed video(s) will be tried again from the next run (the home-videos job starts one within 5 minutes of the current run ending; `brew services restart home-videos` starts one now, interrupting its encodes)\n", n)
+		return nil
 	}
 	return errors.New(usage)
 }
@@ -109,7 +120,7 @@ func immichStatus() error {
 	}
 	sort.Strings(failed)
 	if len(failed) > 0 {
-		fmt.Printf("failed: %d (retried on later runs up to 3 tries; remove the entry from %s to retry sooner)\n", len(failed), immichStatePath())
+		fmt.Printf("failed: %d (retried on later runs up to 3 tries; `home immich retry` resets them)\n", len(failed))
 		for _, f := range failed {
 			fmt.Println("  " + f)
 		}

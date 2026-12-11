@@ -158,6 +158,9 @@ function videosCard(v, job) {
   const stat = (n, l) => $("div", { className: "stat" }, $("b", { textContent: n }), $("span", { className: "muted", textContent: l }));
   card.append($("div", { className: "stats" },
     stat(v.done, "re-encoded"), stat(v.saved_text, "saved"), stat(v.skipped, "skipped"), stat(v.failed, "failed")));
+  if (v.failed) card.append($("p", { style: "margin:10px 0 0" },
+    $("button", { type: "button", textContent: "Retry " + v.failed + " failed", title: "runs: home immich retry", onclick: () => start("immich retry") }),
+    $("span", { className: "muted", textContent: " tried again from the next run" })));
   if (v.recent.length) {
     const t = $("table", {}, $("tr", {},
       $("th", { textContent: "when" }), $("th", { textContent: "result" }),

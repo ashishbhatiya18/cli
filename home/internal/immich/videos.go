@@ -71,11 +71,42 @@ const maxTries = 3
 type State map[string]Entry
 
 func LoadState(p string) State {
-	s := State{}
-	if b, err := os.ReadFile(p); err == nil {
-		json.Unmarshal(b, &s)
-	}
+	s, _ := ReadState(p)
 	return s
+}
+
+// ReadState is LoadState that reports a file it could not read (a missing
+// file is an empty state).
+func ReadState(p string) (State, error) {
+	s := State{}
+	b, err := os.ReadFile(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return s, nil
+	}
+	if err != nil {
+		return s, err
+	}
+	return s, json.Unmarshal(b, &s)
+}
+
+// Retry forgets the failed videos, so the next run tries them again with a
+// fresh count of tries; it returns how many.
+func Retry(p string) (int, error) {
+	s, err := ReadState(p)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for id, e := range s {
+		if e.Result == "failed" {
+			delete(s, id)
+			n++
+		}
+	}
+	if n == 0 {
+		return 0, nil
+	}
+	return n, s.Save(p)
 }
 
 func (s State) Save(p string) error {
@@ -257,6 +288,11 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 				case e.Result == "paused":
 					halt(e.Note)
 				default:
+					// Re-read first: `home immich retry` may have changed the file meanwhile.
+					// shortcut: a retry landing between this read and the save is lost; add a file lock if that bites.
+					if fresh, err := ReadState(x.StatePath); err == nil {
+						st = fresh
+					}
 					e.Path, e.At = a.Path, time.Now()
 					if e.Result == "failed" {
 						e.Tries = st[a.ID].Tries + 1
