@@ -8,11 +8,11 @@ Command-line tools, each in its own directory with its own Go module (webtty: Ru
 | [`home`](home/) | Run a homelab from a Mac: nodes, stacks, deploys, upgrades, encrypted backups | macOS |
 | [`down`](down/) | Download magnet links, torrents, YouTube and URLs, then clean up the leftovers | macOS, Linux |
 | [`otelgenie`](otelgenie/) | From a collector endpoint to working OpenTelemetry, guided, on your own machine | macOS, Linux, Windows |
-| [`webtty`](webtty/) | Browser terminal (Claude, agy, shell), files and git diffs over SSH; Rust | macOS, Linux |
+| [`webtty`](webtty/) | Browser terminal (Claude, agy, shell), files and git diffs over SSH; Rust | Linux |
 
 ## Install
 
-With Homebrew (macOS, and Linux for all but `home`):
+With Homebrew (`home` is macOS only, `webtty` Linux only):
 
 ```sh
 brew install ashishbhatiya18/tap/home

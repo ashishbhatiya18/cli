@@ -10,8 +10,8 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 base="https://github.com/ashishbhatiya18/cli/releases/download/webtty-v$version"
 sum() { awk -v f="$1" '$2 == f {print $1}' "$root/dist/checksums.txt" | grep . || { echo "no checksum for $1" >&2; exit 1; }; }
 pick() { # pick <os>: the arm/intel archives of one OS
-  printf '    on_arm do\n      url "%s"\n      sha256 "%s"\n    end\n' "$base/webtty_$1_arm64.tar.gz" "$(sum "webtty_$1_arm64.tar.gz")"
-  printf '    on_intel do\n      url "%s"\n      sha256 "%s"\n    end\n' "$base/webtty_$1_amd64.tar.gz" "$(sum "webtty_$1_amd64.tar.gz")"
+  printf '  on_arm do\n    url "%s"\n    sha256 "%s"\n  end\n' "$base/webtty_$1_arm64.tar.gz" "$(sum "webtty_$1_arm64.tar.gz")"
+  printf '  on_intel do\n    url "%s"\n    sha256 "%s"\n  end\n' "$base/webtty_$1_amd64.tar.gz" "$(sum "webtty_$1_amd64.tar.gz")"
 }
 
 cat > "$out/webtty.rb" <<RUBY
@@ -21,12 +21,9 @@ class Webtty < Formula
   version "$version"
   license "MIT"
 
-  on_macos do
-$(pick darwin)
-  end
-  on_linux do
 $(pick linux)
-  end
+
+  depends_on :linux # no macOS builds (see scripts/build.sh)
 
   def install
     bin.install "webtty"

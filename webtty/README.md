@@ -24,7 +24,8 @@ Settings (all optional): `SHARE_BASE_URL` (default `https://term.ab18.in/share`)
 brew install ashishbhatiya18/tap/webtty
 ```
 
-Or download the static executable (`webtty_<os>_<arch>`, macOS and Linux) from the
+Linux only (amd64, arm64; no macOS builds). Or download the static executable
+(`webtty_linux_<arch>`) from the
 [`webtty-v*` releases](https://github.com/ashishbhatiya18/cli/releases). The homelab's
 `term.ab18.in` container image is that Linux executable in a `FROM scratch` image, built by
 the homelab repo (`nodes/ab/webtty`), which also has the host setup.
@@ -46,7 +47,7 @@ SSH_HOST=10.10.10.11 SSH_USER=webtty SSH_KEY_FILE=~/.ssh/webtty \
 ```sh
 (cd web && npm ci && npm run build)   # the server embeds web/dist
 (cd server && cargo test && cargo run --release)
-../scripts/build.sh webtty            # every platform into ../dist/ (needs cargo-zigbuild and zig)
+../scripts/build.sh webtty            # Linux amd64/arm64 into ../dist/ (needs cargo-zigbuild and zig)
 ```
 
 Release: push a `webtty-vX.Y.Z` tag (see the repository README).

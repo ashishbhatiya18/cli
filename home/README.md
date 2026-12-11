@@ -30,6 +30,11 @@ home              # first run starts the interactive setup
 home install      # background jobs as brew services: backup, check, cleanup, deploy, videos
 ```
 
+macOS only. Without Homebrew, download `home_darwin_arm64` (or `_amd64`) from the
+[`home-v*` releases](https://github.com/ashishbhatiya18/cli/releases) and put it on
+your `PATH`; the background jobs need Homebrew (`brew services`), and backup
+validation needs `libpq` (`pg_restore`, `psql`).
+
 ## Nodes and stacks
 
 | Command | What it does |
@@ -262,6 +267,16 @@ originals are kept); snapshots and keys are unchanged.
 
 Backups are config-only for new apps; new kinds of data are one file
 implementing `source.Source` — see [docs/ADDING_SOURCES.md](docs/ADDING_SOURCES.md).
+
+## Develop and release
+
+Part of the [`cli`](https://github.com/ashishbhatiya18/cli) repository; shared
+code (terminal prompts, sizes, Homebrew) is in `../common`.
+
+```sh
+make build && make vet && make test
+git tag home-vX.Y.Z && git push origin home-vX.Y.Z   # GitHub release + formulas in the tap
+```
 
 ## License
 

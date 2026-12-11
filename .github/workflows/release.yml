@@ -28,7 +28,7 @@ on:
 jobs:
   release:
     # Linux only: macOS runners are rarely available. Go cross-compiles;
-    # webtty (Rust) is cross-built for every target with cargo-zigbuild.
+    # webtty (Rust, Linux only) is cross-built with cargo-zigbuild.
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,7 +53,7 @@ jobs:
           cache-dependency-path: ${{ inputs.cli }}/web/package-lock.json
       - if: inputs.cli == 'webtty'
         run: |
-          rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl
+          rustup target add aarch64-unknown-linux-musl x86_64-unknown-linux-musl
           pip install --quiet ziglang cargo-zigbuild
 
       - name: Build
@@ -68,6 +68,7 @@ jobs:
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --draft=false # a failed earlier run may have left a draft
           else
             # Not "latest": the repository's releases belong to several CLIs.
             gh release create "$TAG" dist/* --latest=false --title "$CLI $VERSION" \

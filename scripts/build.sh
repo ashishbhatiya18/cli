@@ -18,8 +18,10 @@ case "$cli" in
   home)      targets="darwin/arm64 darwin/amd64" ;; # macOS only: osascript, Keychain, launchd
   down)      targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64" ;;
   otelgenie) targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64" ;;
-  # Rust, every target cross-built with cargo-zigbuild (Linux: static musl).
-  webtty)    targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64" ;;
+  # Rust, cross-built as static musl with cargo-zigbuild. No macOS builds:
+  # ring's C code doesn't cross-compile to macOS from Linux, and macOS runners
+  # are rarely available.
+  webtty)    targets="linux/amd64 linux/arm64" ;;
   *) echo "unknown CLI: $cli" >&2; exit 1 ;;
 esac
 
