@@ -26,6 +26,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ashishbhatiya18/cli/common/size"
@@ -108,6 +109,13 @@ func (s Summary) String() string {
 	}
 	return msg
 }
+
+// Batch is how many videos one run works on at once; Encoders of them encode
+// at a time (an M1 has 8 cores; one x265 encode uses about 4).
+const (
+	Batch    = 10
+	Encoders = 2
+)
 
 type Runner struct {
 	R         *remote.Runner
@@ -214,54 +222,114 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 	}
 	defer os.RemoveAll(dir)
 
+	// Batch videos are in flight at once: fetching, checking and uploading
+	// overlap, while only Encoders of them encode (one x265 already keeps
+	// several cores busy, and each takes ~1 GB of memory).
+	var (
+		mu       sync.Mutex
+		recorded int
+		saveErr  error
+		wg       sync.WaitGroup
+	)
+	halt := func(why string) { // first reason wins; mu held
+		if sum.Stopped == "" {
+			sum.Stopped, sum.Resume = why, true
+		}
+	}
+	encoders := make(chan struct{}, Encoders)
+	type job struct {
+		i int
+		a Asset
+	}
+	jobs := make(chan job)
+	for range Batch {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := range jobs {
+				a, tag := j.a, fmt.Sprintf("[%d/%d]", j.i+1, len(todo))
+				x.Logf("%s %s (%s, %s)", tag, a.Path, size.Bytes(a.Size), a.Owner)
+				e := x.one(ctx, a, dir, encoders)
+				mu.Lock()
+				switch {
+				case ctx.Err() != nil: // not the video's fault: try it next time
+					halt("interrupted")
+				case e.Result == "paused":
+					halt(e.Note)
+				default:
+					e.Path, e.At = a.Path, time.Now()
+					if e.Result == "failed" {
+						e.Tries = st[a.ID].Tries + 1
+					}
+					st[a.ID] = e
+					recorded++
+					if err := st.Save(x.StatePath); err != nil && saveErr == nil {
+						saveErr = err
+						halt(err.Error())
+					}
+					switch e.Result {
+					case "done":
+						sum.Done++
+						sum.Saved += e.From - e.To
+						x.Logf("  ✓ %s %s → %s", tag, size.Bytes(e.From), size.Bytes(e.To))
+					case "skipped":
+						sum.Skipped++
+						x.Logf("  – %s skipped: %s", tag, e.Note)
+					default:
+						sum.Failed = append(sum.Failed, a.Path+": "+e.Note)
+						x.Logf("  ✗ %s %s", tag, e.Note)
+					}
+				}
+				mu.Unlock()
+			}
+		}()
+	}
+
+dispatch:
 	for i, a := range todo {
 		if limit > 0 && i >= limit {
-			sum.Left = len(todo) - i
+			break
+		}
+		mu.Lock()
+		stopped := sum.Stopped != ""
+		mu.Unlock()
+		if stopped {
 			break
 		}
 		if x.Pause != nil {
 			if why := x.Pause(); why != "" {
-				sum.Left, sum.Stopped, sum.Resume = len(todo)-i, why, true
+				mu.Lock()
+				halt(why)
+				mu.Unlock()
 				break
 			}
 		}
 		if free, err := x.freeGB(ctx); err != nil || free < float64(x.Cfg.MinFreeGB) {
-			sum.Left = len(todo) - i
-			sum.Stopped = fmt.Sprintf("%s has %.0f GB free, under min_free_gb %d (originals are kept %d days)", x.Cfg.FilesNode, free, x.Cfg.MinFreeGB, *x.Cfg.KeepDays)
+			why := fmt.Sprintf("%s has %.0f GB free, under min_free_gb %d (originals are kept %d days)", x.Cfg.FilesNode, free, x.Cfg.MinFreeGB, *x.Cfg.KeepDays)
 			if err != nil {
-				sum.Stopped = err.Error()
+				why = err.Error()
 			}
+			mu.Lock()
+			if sum.Stopped == "" {
+				sum.Stopped = why // not passing: don't resume soon
+			}
+			mu.Unlock()
 			break
 		}
-		x.Logf("[%d/%d] %s (%s, %s)", i+1, len(todo), a.Path, size.Bytes(a.Size), a.Owner)
-		e := x.one(ctx, a, dir)
-		if ctx.Err() != nil || e.Result == "paused" { // not the video's fault: try it next time
-			sum.Left, sum.Stopped, sum.Resume = len(todo)-i, "interrupted", true
-			if e.Result == "paused" {
-				sum.Stopped = e.Note
-			}
-			break
+		select {
+		case jobs <- job{i, a}:
+		case <-ctx.Done():
+			break dispatch
 		}
-		e.Path, e.At = a.Path, time.Now()
-		if e.Result == "failed" {
-			e.Tries = st[a.ID].Tries + 1
-		}
-		st[a.ID] = e
-		if err := st.Save(x.StatePath); err != nil {
-			return sum, err
-		}
-		switch e.Result {
-		case "done":
-			sum.Done++
-			sum.Saved += e.From - e.To
-			x.Logf("  ✓ %s → %s", size.Bytes(e.From), size.Bytes(e.To))
-		case "skipped":
-			sum.Skipped++
-			x.Logf("  – skipped: %s", e.Note)
-		default:
-			sum.Failed = append(sum.Failed, a.Path+": "+e.Note)
-			x.Logf("  ✗ %s", e.Note)
-		}
+	}
+	close(jobs)
+	wg.Wait()
+	if ctx.Err() != nil && sum.Stopped == "" {
+		sum.Stopped, sum.Resume = "interrupted", true
+	}
+	sum.Left = len(todo) - recorded
+	if saveErr != nil {
+		return sum, saveErr
 	}
 	return sum, nil
 }
@@ -294,14 +362,15 @@ func (x *Runner) Pending(ctx context.Context) (n int, size int64, err error) {
 
 func failed(err error) Entry { return Entry{Result: "failed", Note: err.Error()} }
 
-// one treats a single asset in the scratch directory dir.
-func (x *Runner) one(ctx context.Context, a Asset, dir string) Entry {
+// one treats a single asset in the scratch directory dir, encoding once it
+// holds a slot in encoders.
+func (x *Runner) one(ctx context.Context, a Asset, dir string, encoders chan struct{}) Entry {
 	host, err := x.hostPath(a.Path)
 	if err != nil {
 		return failed(err)
 	}
 	ext := strings.ToLower(path.Ext(a.Path))
-	src, out := filepath.Join(dir, "in"+ext), filepath.Join(dir, "out"+ext)
+	src, out := filepath.Join(dir, a.ID+"-in"+ext), filepath.Join(dir, a.ID+"-out"+ext)
 	defer os.Remove(src)
 	defer os.Remove(out)
 
@@ -358,8 +427,15 @@ func (x *Runner) one(ctx context.Context, a Asset, dir string) Entry {
 			}
 		}()
 	}
-	enc := exec.CommandContext(ectx, "nice", append([]string{"-n", "10", "ffmpeg"}, EncodeArgs(src, out, in, x.Cfg.CRF, x.Cfg.Preset)...)...)
-	b, err := enc.CombinedOutput()
+	var b []byte
+	select {
+	case encoders <- struct{}{}:
+		enc := exec.CommandContext(ectx, "nice", append([]string{"-n", "10", "ffmpeg"}, EncodeArgs(src, out, in, x.Cfg.CRF, x.Cfg.Preset)...)...)
+		b, err = enc.CombinedOutput()
+		<-encoders
+	case <-ectx.Done(): // paused or interrupted while waiting for a slot
+		err = ectx.Err()
+	}
 	cancel()
 	select {
 	case why := <-paused:

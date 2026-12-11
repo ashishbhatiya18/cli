@@ -1,28 +1,33 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
-func TestCurrentVideo(t *testing.T) {
-	start := "2026/12/11 05:56:36 [75/2661] /data/library/d/IMG_7904.mov (77.8 MB, a@b.c)"
+func TestCurrentVideos(t *testing.T) {
+	start := func(i int, f string) string {
+		return fmt.Sprintf("2026/12/11 05:56:36 [%d/2661] /data/library/d/%s (77.8 MB, a@b.c)", i, f)
+	}
 	for name, tc := range map[string]struct {
 		log   []string
 		want  string
 		index int
 	}{
-		"encoding":      {[]string{"2026/12/11 05:50:00   ✓ 1 MB → 0.5 MB", start}, "/data/library/d/IMG_7904.mov (77.8 MB)", 75},
-		"done":          {[]string{start, "2026/12/11 05:59:06   ✓ 77.8 MB → 10.5 MB"}, "", 0},
-		"skipped":       {[]string{start, "2026/12/11 05:59:06   – skipped: low bitrate"}, "", 0},
-		"failed":        {[]string{start, "2026/12/11 05:59:06   ✗ verify: length differs"}, "", 0},
-		"no video line": {[]string{"2026/12/11 05:00:00 videos: 3 treated"}, "", 0},
+		"batch": {[]string{start(1, "a.mov"), start(2, "b.mov"), start(3, "c.mov"),
+			"2026/12/11 05:59:06   – [2/2661] skipped: 2.0 Mbps"}, "/data/library/d/a.mov (77.8 MB)|/data/library/d/c.mov (77.8 MB)", 3},
+		"all done": {[]string{start(1, "a.mov"), "2026/12/11 05:59:06   ✓ [1/2661] 77.8 MB → 10.5 MB",
+			start(2, "b.mov"), "2026/12/11 05:59:06   ✗ [2/2661] verify: length differs"}, "", 0},
+		"run ended": {[]string{start(1, "a.mov"), "2026/12/11 06:00:00 videos: 0 treated (saved 0 B), 0 skipped, 0 failed — stopped: interrupted"}, "", 0},
+		"new run":   {[]string{"2026/12/11 05:00:00 [7/3000] /data/x.mov (1 MB, a@b.c)", start(1, "a.mov")}, "/data/library/d/a.mov (77.8 MB)", 1},
+		"no video":  {[]string{"2026/12/11 05:00:00 videos: 3 treated"}, "", 0},
 	} {
-		got, index, total := currentVideo(tc.log)
-		if got != tc.want || index != tc.index || (got != "" && total != 2661) {
-			t.Errorf("%s: currentVideo = %q %d/%d, want %q %d/2661", name, got, index, total, tc.want, tc.index)
+		got, index, total := currentVideos(tc.log)
+		if strings.Join(got, "|") != tc.want || index != tc.index || (got != nil && total != 2661) {
+			t.Errorf("%s: currentVideos = %q %d/%d, want %q %d/2661", name, got, index, total, tc.want, tc.index)
 		}
 	}
 }

@@ -213,6 +213,10 @@ each untreated video on the Mac, where x265 is fast, typically by 70–80%:
    `min_free_gb` free;
 6. update Immich: new file size, and a touched asset row so clients re-sync.
 
+A run works on 10 videos at once (fetch, checks and upload overlap) and
+encodes 2 of them at a time: one x265 encode already keeps about 4 cores busy
+and takes ~1 GB of memory, so more would only make an 8 GB M1 swap.
+
 Immich's checksum stays the original's, because phones dedupe their backups by
 it; a new one would make them upload the original again. Every video is tried
 once (`~/.local/state/home/immich-videos.json`); `home immich status` lists

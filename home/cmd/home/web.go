@@ -127,8 +127,8 @@ type webVideo struct {
 type webVideos struct {
 	Configured bool       `json:"configured"`
 	OnBattery  bool       `json:"on_battery"`
-	Current    string     `json:"current,omitempty"` // the video being encoded
-	Index      int        `json:"index,omitempty"`
+	Current    []string   `json:"current,omitempty"` // the videos of the running batch
+	Index      int        `json:"index,omitempty"`   // the latest one started
 	Total      int        `json:"total,omitempty"`
 	Done       int        `json:"done"`
 	Skipped    int        `json:"skipped"`
@@ -271,8 +271,8 @@ func lastBackups() (last, result string) {
 func (a *app) videoStatus(jobs []webJob) webVideos {
 	v := webVideos{Configured: a.cfg.Immich != nil, OnBattery: onBattery(), Recent: []webVideo{}}
 	for _, j := range jobs {
-		if j.Name == "videos" && j.Running {
-			v.Current, v.Index, v.Total = currentVideo(j.Log)
+		if j.Name == "videos" && j.Running { // the 40-line tail is too short for a 10-video batch
+			v.Current, v.Index, v.Total = currentVideos(tail(filepath.Join(brewLogDir(), j.Formula+".log"), 1000))
 		}
 	}
 	type kv struct {
@@ -308,22 +308,45 @@ func (a *app) videoStatus(jobs []webJob) webVideos {
 // "2026/12/11 05:56:36 [75/2661] /data/library/…/IMG_7904.mov (77.8 MB, owner)"
 var videoLine = regexp.MustCompile(`\[(\d+)/(\d+)\] (.+) \(([^,()]+), [^()]*\)$`)
 
-// currentVideo finds the video being encoded: the last "[i/n] path" line of
-// the log when no result line ("✓", "– skipped", "✗") follows it.
-func currentVideo(log []string) (path string, index, total int) {
-	for i := len(log) - 1; i >= 0; i-- {
-		m := videoLine.FindStringSubmatch(log[i])
-		if m == nil {
+// "2026/12/11 05:59:06   ✓ [75/2661] 77.8 MB → 10.5 MB" (or – skipped, ✗)
+var resultLine = regexp.MustCompile(`^\s*[✓–✗] \[(\d+)/\d+\]`)
+
+// currentVideos lists the videos of the running batch, oldest first: each
+// "[i/n] path" line not yet followed by its "✓/–/✗ [i/n]" result. A run's
+// summary line ("videos: …") or a new run (another n) starts afresh.
+func currentVideos(log []string) (videos []string, index, total int) {
+	open := map[int]string{}
+	for _, l := range log {
+		if strings.HasPrefix(afterTimestamp(l), "videos: ") {
+			open, index, total = map[int]string{}, 0, 0
 			continue
 		}
-		if i < len(log)-1 && strings.ContainsAny(firstRune(strings.TrimSpace(afterTimestamp(log[i+1]))), "✓–✗") {
-			return "", 0, 0 // finished; the next one hasn't started
+		if m := resultLine.FindStringSubmatch(afterTimestamp(l)); m != nil {
+			i, _ := strconv.Atoi(m[1])
+			delete(open, i)
+			continue
 		}
-		index, _ = strconv.Atoi(m[1])
-		total, _ = strconv.Atoi(m[2])
-		return m[3] + " (" + m[4] + ")", index, total
+		if m := videoLine.FindStringSubmatch(l); m != nil {
+			i, _ := strconv.Atoi(m[1])
+			n, _ := strconv.Atoi(m[2])
+			if n != total {
+				open, index, total = map[int]string{}, 0, n
+			}
+			open[i], index = m[3]+" ("+m[4]+")", max(index, i)
+		}
 	}
-	return "", 0, 0
+	if len(open) == 0 {
+		return nil, 0, 0
+	}
+	keys := make([]int, 0, len(open))
+	for i := range open {
+		keys = append(keys, i)
+	}
+	sort.Ints(keys)
+	for _, i := range keys {
+		videos = append(videos, open[i])
+	}
+	return videos, index, total
 }
 
 func firstRune(s string) string {

@@ -142,7 +142,7 @@ function videosCard(v, job) {
   card.append($("div", { className: "head" },
     $("h2", { textContent: "Immich videos" }),
     $("span", { className: "formula", textContent: v.on_battery ? "Mac on battery: paused" : "Mac on AC power" }),
-    $("span", { className: "pill", textContent: v.current ? "encoding" : label, style: "background:" + (v.current ? "var(--busy)" : colour) })));
+    $("span", { className: "pill", textContent: v.current ? "working" : label, style: "background:" + (v.current ? "var(--busy)" : colour) })));
   if (!v.configured) {
     card.append($("p", { className: "muted", textContent: "No immich: section in config.yaml." }));
     return card;
@@ -150,9 +150,10 @@ function videosCard(v, job) {
   if (v.current) {
     const pct = v.total ? (100 * (v.index - 1) / v.total) : 0;
     card.append(
-      $("p", { style: "margin:12px 0 0" }, "Now: ", $("code", { textContent: v.current })),
+      $("p", { style: "margin:12px 0 4px" }, "In progress (" + v.current.length + "):"),
+      $("ul", { style: "margin:0 0 8px" }, ...v.current.map(c => $("li", {}, $("code", { textContent: c })))),
       $("div", { className: "bar" }, $("div", { style: "width:" + pct.toFixed(1) + "%" })),
-      $("div", { className: "muted", textContent: "video " + v.index + " of " + v.total + " in this run" }));
+      $("div", { className: "muted", textContent: "up to video " + v.index + " of " + v.total + " in this run" }));
   }
   const stat = (n, l) => $("div", { className: "stat" }, $("b", { textContent: n }), $("span", { className: "muted", textContent: l }));
   card.append($("div", { className: "stats" },
