@@ -27,7 +27,7 @@ on:
 
 jobs:
   test:
-    runs-on: macos-latest # home shells out to osascript/security and its tests expect it
+    runs-on: ubuntu-latest # macOS runners are rarely available; macOS-only tests skip themselves
     defaults:
       run:
         working-directory: home

@@ -18,7 +18,7 @@ case "$cli" in
   home)      targets="darwin/arm64 darwin/amd64" ;; # macOS only: osascript, Keychain, launchd
   down)      targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64" ;;
   otelgenie) targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64" ;;
-  # Rust; run on macOS: the Linux (static musl) builds need cargo-zigbuild and zig.
+  # Rust, every target cross-built with cargo-zigbuild (Linux: static musl).
   webtty)    targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64" ;;
   *) echo "unknown CLI: $cli" >&2; exit 1 ;;
 esac
@@ -41,8 +41,7 @@ for target in $targets; do
   mkdir -p "$stage"
   if [ "$cli" = webtty ]; then
     triple="$( [ "$arch" = arm64 ] && echo aarch64 || echo x86_64 )-$( [ "$os" = darwin ] && echo apple-darwin || echo unknown-linux-musl )"
-    cargo="build"; [ "$os" = linux ] && cargo="zigbuild"
-    (cd server && cargo "$cargo" --quiet --release --locked --target "$triple")
+    (cd server && cargo zigbuild --quiet --release --locked --target "$triple")
     cp "server/target/$triple/release/webtty" "$stage/$exe"
   else
     CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \

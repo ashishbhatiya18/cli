@@ -27,9 +27,9 @@ on:
 
 jobs:
   release:
-    # macOS: Go and Node build anywhere, but Rust (webtty) needs a Mac for the
-    # macOS executables; its Linux ones are cross-built with cargo-zigbuild.
-    runs-on: macos-latest
+    # Linux only: macOS runners are rarely available. Go cross-compiles;
+    # webtty (Rust) is cross-built for every target with cargo-zigbuild.
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
@@ -54,8 +54,7 @@ jobs:
       - if: inputs.cli == 'webtty'
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl
-          brew install zig
-          cargo install --locked cargo-zigbuild
+          pip install --quiet ziglang cargo-zigbuild
 
       - name: Build
         run: |

@@ -46,7 +46,7 @@ SSH_HOST=10.10.10.11 SSH_USER=webtty SSH_KEY_FILE=~/.ssh/webtty \
 ```sh
 (cd web && npm ci && npm run build)   # the server embeds web/dist
 (cd server && cargo test && cargo run --release)
-../scripts/build.sh webtty            # every platform into ../dist/ (macOS; needs cargo-zigbuild)
+../scripts/build.sh webtty            # every platform into ../dist/ (needs cargo-zigbuild and zig)
 ```
 
 Release: push a `webtty-vX.Y.Z` tag (see the repository README).
