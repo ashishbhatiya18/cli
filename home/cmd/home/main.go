@@ -145,6 +145,8 @@ Background jobs (each its own brew service: home-backup, home-check, home-cleanu
   home jobs run <job>               run one now (backup, check, cleanup, deploy, videos)
   home install [job…]               install and start the services (all by default)
   home uninstall [job…]             stop them
+  home web [--open=false]           web console of the jobs (status, home-videos progress, logs)
+                                    at http://127.0.0.1:11112/, in the foreground until Ctrl-C
 
 Setup:
   home registry login <host>        read-only login to check private images (Keychain)
@@ -329,6 +331,8 @@ func run(ctx context.Context, cmd string, args []string) error {
 		return a.deployCmd(ctx, args)
 	case "jobs":
 		return a.jobsCmd(ctx, args)
+	case "web":
+		return a.webCmd(ctx, args)
 	case "cloud":
 		return a.cloudCmd(ctx, args)
 	case "tunnel":

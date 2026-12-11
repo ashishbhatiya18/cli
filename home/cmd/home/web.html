@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>home · background jobs</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #677085; --line: #e3e6ec;
+    --ok: #1f9d55; --busy: #2f6fed; --warn: #c27c0e; --bad: #d64545; --idle: #9aa3b5;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111318; --card: #1a1d24; --text: #e6e8ee; --muted: #8d95a8; --line: #2a2f3a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 20px 24px 8px; }
+  h1 { font-size: 18px; margin: 0; }
+  header .muted { margin-left: auto; }
+  main { padding: 8px 24px 32px; display: grid; gap: 16px;
+         grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  .head h2 { font-size: 15px; margin: 0; }
+  .head .formula { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .pill { margin-left: auto; font-size: 12px; padding: 2px 8px; border-radius: 999px; color: #fff; white-space: nowrap; }
+  .muted { color: var(--muted); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 10px 0 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); }
+  pre { font: 12px/1.4 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+        padding: 8px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 12px; }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
+  .bar > div { height: 100%; background: var(--busy); }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  td.path { overflow-wrap: anywhere; font-family: var(--mono); font-size: 12px; }
+  td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .error { color: var(--bad); }
+  #console { margin: 8px 24px 0; }
+  .cmdrow { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .cmdrow .prefix { font-family: var(--mono); color: var(--muted); }
+  input[type=text], input[type=password] { flex: 1; min-width: 0; font: 13px var(--mono); padding: 7px 9px;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--busy); border-color: var(--busy); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .quick button { font-size: 12px; padding: 3px 9px; font-family: var(--mono); }
+  #out { max-height: 420px; min-height: 60px; }
+  #hint { font-size: 12px; margin-top: 4px; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>home · background jobs</h1>
+  <span class="muted" id="updated">loading…</span>
+</header>
+<section class="card" id="console">
+  <div class="head"><h2>Run a command</h2>
+    <span class="formula">anything <code>home</code> does; prompts are answered below</span>
+    <span class="pill" id="runstate" style="background:var(--idle)">idle</span></div>
+  <form class="cmdrow" id="cmdform" autocomplete="off">
+    <span class="prefix">home</span>
+    <input type="text" id="cmd" list="cmds" placeholder="status · stack update dietpi-l · deploy all --dry-run · help" spellcheck="false">
+    <button class="primary" id="runbtn">Run</button>
+    <button type="button" id="stopbtn" disabled>Stop</button>
+  </form>
+  <datalist id="cmds"></datalist>
+  <div id="hint" class="muted"></div>
+  <div class="quick" id="quick"></div>
+  <pre id="out" hidden></pre>
+  <form class="cmdrow" id="answerform" hidden autocomplete="off">
+    <span class="prefix">answer</span>
+    <input type="text" id="answer" placeholder="type the answer and press Return (y, n, a name, …)" spellcheck="false">
+    <label class="muted"><input type="checkbox" id="secret"> hide</label>
+    <button>Send</button>
+  </form>
+</section>
+<main id="main"></main>
+<script>
+"use strict";
+const $ = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  Object.assign(e, props);
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+};
+const ago = iso => {
+  if (!iso) return "never";
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 90) return "just now";
+  if (s < 5400) return Math.round(s / 60) + " min ago";
+  if (s < 129600) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " days ago";
+};
+const when = iso => iso ? new Date(iso).toLocaleString() + " (" + ago(iso) + ")" : "never";
+const MB = n => (n / 1048576).toFixed(1) + " MB";
+
+// What a job's service is doing, as a label and colour.
+function state(j) {
+  if (!j.loaded) return ["not running", "var(--idle)"];
+  if (j.running) return ["working now", "var(--busy)"];
+  if (j.exit_code && j.exit_code !== 0) return ["last run failed", "var(--bad)"];
+  if (/^failed/.test(j.result || "")) return ["last run failed", "var(--bad)"];
+  return ["scheduled", "var(--ok)"];
+}
+
+function jobCard(j) {
+  const [label, colour] = state(j);
+  const dl = $("dl", {},
+    $("dt", { textContent: "schedule" }), $("dd", { textContent: j.schedule }),
+    $("dt", { textContent: "last run" }), $("dd", { textContent: when(j.last_run) }),
+  );
+  if (j.result) dl.append($("dt", { textContent: "result" }),
+    $("dd", { textContent: j.result, className: /failed/.test(j.result) ? "error" : "" }));
+  if (j.running && j.pid) dl.append($("dt", { textContent: "pid" }), $("dd", { textContent: j.pid }));
+  const log = j.log.length
+    ? $("details", {}, $("summary", { textContent: "log (last " + j.log.length + " lines)" }),
+        $("pre", { textContent: j.log.join("\n") }))
+    : $("p", { className: "muted", textContent: "no log yet" });
+  return $("section", { className: "card" },
+    $("div", { className: "head" },
+      $("h2", { textContent: j.name }), $("span", { className: "formula", textContent: j.formula }),
+      $("span", { className: "pill", textContent: label, style: "background:" + colour })),
+    dl, log);
+}
+
+function videosCard(v, job) {
+  const card = $("section", { className: "card wide" });
+  const [label, colour] = job ? state(job) : ["not installed", "var(--idle)"];
+  card.append($("div", { className: "head" },
+    $("h2", { textContent: "Immich videos" }),
+    $("span", { className: "formula", textContent: v.on_battery ? "Mac on battery: paused" : "Mac on AC power" }),
+    $("span", { className: "pill", textContent: v.current ? "encoding" : label, style: "background:" + (v.current ? "var(--busy)" : colour) })));
+  if (!v.configured) {
+    card.append($("p", { className: "muted", textContent: "No immich: section in config.yaml." }));
+    return card;
+  }
+  if (v.current) {
+    const pct = v.total ? (100 * (v.index - 1) / v.total) : 0;
+    card.append(
+      $("p", { style: "margin:12px 0 0" }, "Now: ", $("code", { textContent: v.current })),
+      $("div", { className: "bar" }, $("div", { style: "width:" + pct.toFixed(1) + "%" })),
+      $("div", { className: "muted", textContent: "video " + v.index + " of " + v.total + " in this run" }));
+  }
+  const stat = (n, l) => $("div", { className: "stat" }, $("b", { textContent: n }), $("span", { className: "muted", textContent: l }));
+  card.append($("div", { className: "stats" },
+    stat(v.done, "re-encoded"), stat(v.saved_text, "saved"), stat(v.skipped, "skipped"), stat(v.failed, "failed")));
+  if (v.recent.length) {
+    const t = $("table", {}, $("tr", {},
+      $("th", { textContent: "when" }), $("th", { textContent: "result" }),
+      $("th", { textContent: "size" }), $("th", { textContent: "video" })));
+    for (const r of v.recent) {
+      const sizeText = r.result === "done" ? MB(r.from) + " → " + MB(r.to) : (r.note || "");
+      t.append($("tr", {},
+        $("td", { className: "num", textContent: ago(r.at) }),
+        $("td", { textContent: r.result, className: r.result === "failed" ? "error" : "" }),
+        $("td", { className: "num", textContent: sizeText }),
+        $("td", { className: "path", textContent: r.path })));
+    }
+    card.append($("details", { open: true }, $("summary", { textContent: "latest results" }), t));
+  }
+  return card;
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/status", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    const s = await r.json();
+    const main = document.getElementById("main");
+    const key = d => d.closest("section").dataset.key + d.querySelector("summary").textContent.split(" ")[0];
+    const was = new Map([...main.querySelectorAll("details")].map(d => [key(d), d.open]));
+    const cards = [videosCard(s.videos, s.jobs.find(j => j.name === "videos"))];
+    cards[0].dataset.key = "videos";
+    if (!s.brew) cards.push($("section", { className: "card wide error", textContent: "Homebrew not found: the jobs run as brew services." }));
+    for (const j of s.jobs) { const c = jobCard(j); c.dataset.key = j.name; cards.push(c); }
+    // Keep the panels the way the user left them.
+    for (const c of cards) for (const d of c.querySelectorAll("details")) {
+      const k = key(d);
+      if (was.has(k)) d.open = was.get(k);
+    }
+    main.replaceChildren(...cards);
+    document.getElementById("updated").textContent = "updated " + new Date(s.now).toLocaleTimeString();
+  } catch (e) {
+    document.getElementById("updated").textContent = "can't reach home web: " + e.message;
+  }
+}
+// ---- running home commands ----
+const TOKEN = "{{TOKEN}}";
+const api = (path, body) => fetch(path, {
+  method: body ? "POST" : "GET", cache: "no-store",
+  headers: { "X-Home-Token": TOKEN, ...(body ? { "Content-Type": "application/json" } : {}) },
+  body: body ? JSON.stringify(body) : undefined,
+}).then(async r => { if (!r.ok) throw new Error((await r.text()).trim() || r.statusText); return r.json(); });
+// Terminal output arrives with escape codes and \r\n; show plain text.
+const plain = t => t.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\x1b\][^\x07]*\x07/g, "")
+  .replace(/\r\n/g, "\n").replace(/[^\n]*\r(?!\n)/g, "").replace(/.\x08/g, "").replace(/\^D\x08\x08/g, "");
+const el = id => document.getElementById(id);
+let run = null; // {id, next}
+const QUICK = ["status", "check", "jobs", "stack list", "deploy all --dry-run", "doctor", "immich status", "br status", "cloud plan", "help"];
+let commands = [];
+
+el("quick").replaceChildren(...QUICK.map(q => $("button", { type: "button", textContent: q, onclick: () => start(q) })));
+api("/api/commands").then(list => {
+  commands = list;
+  el("cmds").replaceChildren(...list.map(c => $("option", { value: c.usage.replace(/^home /, ""), label: c.summary })));
+}).catch(() => {});
+el("cmd").addEventListener("input", () => {
+  const v = el("cmd").value.trim();
+  const c = v && commands.find(c => c.usage.replace(/^home /, "").startsWith(v.split(" ").slice(0, 2).join(" ")));
+  el("hint").textContent = c ? c.usage + (c.summary ? " — " + c.summary : "") : "";
+});
+el("cmdform").addEventListener("submit", e => { e.preventDefault(); start(el("cmd").value); });
+el("stopbtn").addEventListener("click", () => run && api("/api/runs/" + run.id + "/stop", {}).catch(() => {}));
+el("secret").addEventListener("change", () => el("answer").type = el("secret").checked ? "password" : "text");
+el("answerform").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!run) return;
+  const text = el("answer").value;
+  el("answer").value = "";
+  try { await api("/api/runs/" + run.id + "/input", { text }); } catch (err) { el("hint").textContent = err.message; }
+});
+
+function setRunning(on, label, colour) {
+  el("runbtn").disabled = on;
+  el("stopbtn").disabled = !on;
+  el("answerform").hidden = !on;
+  el("runstate").textContent = label;
+  el("runstate").style.background = colour;
+}
+
+async function start(line) {
+  if (run) return; // one command at a time
+  line = line.trim();
+  if (!line) return;
+  el("cmd").value = line;
+  el("out").hidden = false;
+  el("out").textContent = "$ home " + line + "\n";
+  try {
+    const r = await api("/api/runs", { line });
+    run = { id: r.id, next: 0, text: "" };
+    setRunning(true, "running", "var(--busy)");
+    el("answer").focus();
+    poll();
+  } catch (err) {
+    el("out").textContent += err.message + "\n";
+  }
+}
+
+async function poll() {
+  if (!run) return;
+  try {
+    const r = await api("/api/runs/" + run.id + "?from=" + run.next);
+    run.next = r.next;
+    if (r.output) {
+      run.text += r.output;
+      const out = el("out");
+      const atEnd = out.scrollTop + out.clientHeight >= out.scrollHeight - 20;
+      out.textContent = "$ home " + r.args.join(" ") + "\n" + plain(run.text);
+      if (atEnd) out.scrollTop = out.scrollHeight;
+    }
+    if (r.done) {
+      el("out").textContent += "\n[" + (r.code === 0 ? "done" : "exit code " + r.code) + "]";
+      setRunning(false, r.code === 0 ? "done" : "failed", r.code === 0 ? "var(--ok)" : "var(--bad)");
+      run = null;
+      refresh();
+      return;
+    }
+  } catch (err) {
+    el("hint").textContent = "lost the command: " + err.message;
+  }
+  setTimeout(poll, 400);
+}
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
