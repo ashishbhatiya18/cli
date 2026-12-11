@@ -12,12 +12,12 @@ import (
 
 	"filippo.io/age"
 
+	"github.com/ashishbhatiya18/cli/common/prompt"
 	"github.com/ashishbhatiya18/home/internal/br/config"
 	"github.com/ashishbhatiya18/home/internal/br/keys"
 	"github.com/ashishbhatiya18/home/internal/br/manifest"
 	"github.com/ashishbhatiya18/home/internal/br/source"
 	"github.com/ashishbhatiya18/home/internal/br/store"
-	"github.com/ashishbhatiya18/home/internal/prompt"
 	"github.com/ashishbhatiya18/home/internal/remote"
 )
 

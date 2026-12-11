@@ -1,0 +1,60 @@
+# webtty: test on every change to webtty/. On a webtty-vX.Y.Z tag, or by hand
+# for an existing tag (Run workflow), release it with release.yml. The homelab
+# repo builds its container image from that release's linux executable.
+name: webtty
+
+on:
+  push:
+    branches: [main]
+    tags: ["webtty-v*"]
+    paths:
+      - webtty/**
+      - scripts/build.sh
+      - .github/workflows/webtty.yml
+      - .github/workflows/release.yml
+  pull_request:
+    paths:
+      - webtty/**
+      - scripts/build.sh
+      - .github/workflows/webtty.yml
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish (e.g. webtty-v0.1.0)"
+        required: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webtty
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: webtty/web/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: webtty/server
+      - run: npm ci && npm run build # the server embeds web/dist
+        working-directory: webtty/web
+      - run: cargo test --locked
+        working-directory: webtty/server
+
+  release:
+    needs: test
+    if: startsWith(inputs.tag || github.ref_name, 'webtty-v')
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+    with:
+      cli: webtty
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets:
+      TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}

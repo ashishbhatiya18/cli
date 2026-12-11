@@ -15,6 +15,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/ashishbhatiya18/cli/common/prompt"
 	"github.com/ashishbhatiya18/home/internal/br/config"
 	"github.com/ashishbhatiya18/home/internal/br/engine"
 	"github.com/ashishbhatiya18/home/internal/br/keys"
@@ -22,7 +23,6 @@ import (
 	"github.com/ashishbhatiya18/home/internal/br/source"
 	"github.com/ashishbhatiya18/home/internal/br/store"
 	"github.com/ashishbhatiya18/home/internal/notify"
-	"github.com/ashishbhatiya18/home/internal/prompt"
 	"github.com/ashishbhatiya18/home/internal/service"
 )
 

@@ -48,7 +48,7 @@ container, subtitles, SponsorBlock, the yt-dlp output template, connections,
 speed limits, extra trackers, extraction, flattening and the junk patterns.
 `down doctor` checks the tools.
 
-## Linux (node ab)
+## Linux (nodes ab and cd)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/cli/main/down/install.sh | sh
@@ -60,3 +60,18 @@ from apt, and the official standalone yt-dlp and deno (Debian's yt-dlp is too
 old for YouTube). Re-run it to upgrade everything; `DOWN_VERSION=0.1.0` pins a
 release. Then use `down` exactly as on the Mac: downloads land in the current
 directory.
+
+Just the program, without dependencies: download `down_<os>_<arch>` from the
+[`down-v*` releases](https://github.com/ashishbhatiya18/cli/releases) (macOS and
+Linux, arm64 and amd64; `checksums.txt` alongside). `down doctor` then lists what
+is missing.
+
+## Develop and release
+
+Part of the [`cli`](https://github.com/ashishbhatiya18/cli) repository; shared
+code is in `../common`.
+
+```sh
+make build && make vet && make test
+git tag down-vX.Y.Z && git push origin down-vX.Y.Z   # GitHub release + formula in the tap
+```

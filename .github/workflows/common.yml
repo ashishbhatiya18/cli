@@ -1,0 +1,26 @@
+# common: the module the CLIs share. Its tests run here; each CLI's own
+# workflow also runs on changes to common/, so a change that breaks one of
+# them is caught there.
+name: common
+
+on:
+  push:
+    branches: [main]
+    paths: [common/**, .github/workflows/common.yml]
+  pull_request:
+    paths: [common/**, .github/workflows/common.yml]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: common
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: common/go.mod
+          cache-dependency-path: common/go.sum
+      - run: go vet ./...
+      - run: go test ./...

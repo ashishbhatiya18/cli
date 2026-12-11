@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/ashishbhatiya18/cli/common/prompt"
 	"github.com/ashishbhatiya18/home/internal/br/secret"
 	"github.com/ashishbhatiya18/home/internal/notify"
-	"github.com/ashishbhatiya18/home/internal/prompt"
 )
 
 const notifyUsage = "usage: home notify setup|test|off"

@@ -11,9 +11,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ashishbhatiya18/cli/common/prompt"
+	"github.com/ashishbhatiya18/cli/common/size"
 	"github.com/ashishbhatiya18/down/internal/clean"
 	"github.com/ashishbhatiya18/down/internal/config"
-	"github.com/ashishbhatiya18/down/internal/ui"
 )
 
 const installScript = "curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/cli/main/down/install.sh | sh"
@@ -171,19 +172,21 @@ func cleanCmd(args []string) error {
 	for _, a := range plan {
 		rel, _ := filepath.Rel(dir, a.Path)
 		verb := map[string]string{"junk": "remove", "partial": "remove", "staging": "remove", "extract": "extract"}[a.Kind]
-		fmt.Printf("  %-7s %-8s %10s  %s\n", verb, a.Kind, ui.Bytes(a.Size), rel)
+		fmt.Printf("  %-7s %-8s %10s  %s\n", verb, a.Kind, size.Bytes(a.Size), rel)
 		if a.Kind == "extract" {
 			extracts++
 		} else {
 			total += a.Size
 		}
 	}
-	q := fmt.Sprintf("Remove %d items (%s)", len(plan)-extracts, ui.Bytes(total))
+	q := fmt.Sprintf("Remove %d items (%s)", len(plan)-extracts, size.Bytes(total))
 	if extracts > 0 {
 		q += fmt.Sprintf(" and extract %d archives (then delete them)", extracts)
 	}
-	if !*yes && !ui.Confirm(q+"?") {
-		return errors.New("nothing changed")
+	if !*yes {
+		if ok, err := prompt.YesNo(q+"?", false); err != nil || !ok {
+			return errors.New("nothing changed")
+		}
 	}
 	o.DryRun = false
 	done, err := clean.Tidy(dir, o)

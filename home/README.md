@@ -30,6 +30,11 @@ home              # first run starts the interactive setup
 home install      # background jobs as brew services: backup, check, cleanup, deploy, videos
 ```
 
+macOS only. Without Homebrew, download `home_darwin_arm64` (or `_amd64`) from the
+[`home-v*` releases](https://github.com/ashishbhatiya18/cli/releases) and put it on
+your `PATH`; the background jobs need Homebrew (`brew services`), and backup
+validation needs `libpq` (`pg_restore`, `psql`).
+
 ## Nodes and stacks
 
 | Command | What it does |
@@ -208,6 +213,10 @@ each untreated video on the Mac, where x265 is fast, typically by 70–80%:
    `min_free_gb` free;
 6. update Immich: new file size, and a touched asset row so clients re-sync.
 
+A run works on 10 videos at once (fetch, checks and upload overlap) and
+encodes 2 of them at a time: one x265 encode already keeps about 4 cores busy
+and takes ~1 GB of memory, so more would only make an 8 GB M1 swap.
+
 Immich's checksum stays the original's, because phones dedupe their backups by
 it; a new one would make them upload the original again. Every video is tried
 once (`~/.local/state/home/immich-videos.json`); `home immich status` lists
@@ -246,6 +255,29 @@ now, and `brew services list` shows them like any other service. Each logs to
 (Homebrew allows one service per formula, so each job is a small companion
 formula in the tap that runs `home jobs run <job> --if-due`.)
 
+## Web console — `home web`
+
+```console
+home web          # http://127.0.0.1:11112/ opens in the browser; Ctrl-C stops it
+```
+
+A page for everything above, served by `home` in the foreground for as long
+as it runs:
+
+- **Background jobs**: each brew service's state (scheduled, working now, last
+  run failed, not running), its last run and result, and the end of its log;
+  refreshed every 5 seconds.
+- **Immich videos**: the video being encoded and how far the run is, AC or
+  battery, totals re-encoded/skipped/failed and space saved, the latest results.
+- **Any `home` command**: type it (the box completes from `home help`) or pick
+  a quick one; output streams in, prompts — confirmations, typed names,
+  passwords — are answered in the field below it, and Stop ends a running
+  command like Ctrl-C. It runs this same `home` in a terminal (macOS `script`),
+  so commands behave exactly as in Terminal.
+
+It listens on loopback only and refuses requests that don't come from its own
+page (a random token per start, origin checked), since it can run commands.
+
 ## Configuration
 
 `~/.config/home/config.yaml` (nodes) and `~/.config/home/br.yaml` (backups),
@@ -262,6 +294,16 @@ originals are kept); snapshots and keys are unchanged.
 
 Backups are config-only for new apps; new kinds of data are one file
 implementing `source.Source` — see [docs/ADDING_SOURCES.md](docs/ADDING_SOURCES.md).
+
+## Develop and release
+
+Part of the [`cli`](https://github.com/ashishbhatiya18/cli) repository; shared
+code (terminal prompts, sizes, Homebrew) is in `../common`.
+
+```sh
+make build && make vet && make test
+git tag home-vX.Y.Z && git push origin home-vX.Y.Z   # GitHub release + formulas in the tap
+```
 
 ## License
 

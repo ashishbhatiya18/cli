@@ -8,15 +8,14 @@
 package service
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-)
 
-const tap = "ashishbhatiya18/tap/"
+	"github.com/ashishbhatiya18/cli/common/brew"
+)
 
 // Jobs are the background jobs, in the order they are listed.
 var Jobs = []string{"backup", "check", "cleanup", "deploy", "videos"}
@@ -24,32 +23,24 @@ var Jobs = []string{"backup", "check", "cleanup", "deploy", "videos"}
 // Formula is the companion formula (and brew service) of a job.
 func Formula(job string) string { return "home-" + job }
 
-func brew() (string, error) {
-	p, err := exec.LookPath("brew")
+func brewPath() (string, error) {
+	p, err := brew.Path()
 	if err != nil {
 		return "", errors.New("Homebrew not found; home's jobs are managed by `brew services`")
 	}
 	return p, nil
 }
 
-func installed(b, formula string) bool {
-	return exec.Command(b, "list", "--formula", formula).Run() == nil
-}
-
-func brewRun(b string, args ...string) error {
-	c := exec.Command(b, args...)
-	c.Stdout, c.Stderr = os.Stdout, os.Stderr
-	return c.Run()
-}
+func brewRun(args ...string) error { return brew.Run(os.Stdout, os.Stderr, args...) }
 
 // Install installs the companion formula of each job (if needed) and starts
 // its service. No jobs means all of them.
 func Install(jobs ...string) error {
-	b, err := brew()
+	b, err := brewPath()
 	if err != nil {
 		return err
 	}
-	if !installed(b, "home") {
+	if !brew.Installed("home") {
 		return errors.New("home was not installed with Homebrew, so `brew services` cannot manage its jobs.\n" +
 			"Install it with: brew install ashishbhatiya18/tap/home")
 	}
@@ -62,16 +53,16 @@ func Install(jobs ...string) error {
 			return err
 		}
 		f := Formula(j)
-		if !installed(b, f) {
-			if err := brewRun(b, "install", "--quiet", tap+f); err != nil {
+		if !brew.Installed(f) {
+			if err := brewRun("install", "--quiet", brew.Tap+f); err != nil {
 				return fmt.Errorf("installing %s: %w", f, err)
 			}
 		}
 		action := "start"
-		if Loaded(f) {
+		if brew.Loaded(f) {
 			action = "restart"
 		}
-		if err := brewRun(b, "services", action, f); err != nil {
+		if err := brewRun("services", action, f); err != nil {
 			return fmt.Errorf("starting %s: %w", f, err)
 		}
 	}
@@ -81,7 +72,7 @@ func Install(jobs ...string) error {
 // Uninstall stops the services of the given jobs (all if none). Backups,
 // config and keys are left untouched; the formulae stay installed.
 func Uninstall(jobs ...string) error {
-	b, err := brew()
+	b, err := brewPath()
 	if err != nil {
 		return err
 	}
@@ -93,8 +84,8 @@ func Uninstall(jobs ...string) error {
 		if err := valid(j); err != nil {
 			return err
 		}
-		if f := Formula(j); installed(b, f) && Loaded(f) {
-			if err := brewRun(b, "services", "stop", f); err != nil {
+		if f := Formula(j); brew.Installed(f) && brew.Loaded(f) {
+			if err := brewRun("services", "stop", f); err != nil {
 				return err
 			}
 		}
@@ -127,40 +118,15 @@ func removeLegacy(b string) {
 	os.Remove(plist)
 }
 
-// Loaded reports whether a formula's service is loaded (registered with
-// launchd). Interval jobs are usually loaded but not executing.
-func Loaded(formula string) bool {
-	b, err := brew()
-	if err != nil {
-		return false
-	}
-	out, err := exec.Command(b, "services", "info", formula, "--json").Output()
-	if err != nil {
-		return false
-	}
-	return loaded(out)
-}
-
-func loaded(infoJSON []byte) bool {
-	var info []struct {
-		Loaded bool `json:"loaded"`
-	}
-	if err := json.Unmarshal(infoJSON, &info); err != nil {
-		return false
-	}
-	return len(info) > 0 && info[0].Loaded
-}
-
 // Describe returns a one-line status of the backup job for `home br status`.
 func Describe() string {
-	b, err := brew()
-	if err != nil {
+	if _, err := brew.Path(); err != nil {
 		return "service: Homebrew not found"
 	}
-	if !installed(b, "home") {
+	if !brew.Installed("home") {
 		return "service: not available (home not installed via Homebrew)"
 	}
-	if Loaded(Formula("backup")) {
+	if brew.Loaded(Formula("backup")) {
 		return "service: home-backup running (brew services info home-backup)"
 	}
 	return "service: not running — run `home install backup`"

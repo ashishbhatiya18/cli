@@ -9,12 +9,14 @@ on:
     paths:
       - down/**
       - scripts/build.sh
+      - common/**
       - .github/workflows/down.yml
       - .github/workflows/release.yml
   pull_request:
     paths:
       - down/**
       - scripts/build.sh
+      - common/**
       - .github/workflows/down.yml
       - .github/workflows/release.yml
   workflow_dispatch:
@@ -25,7 +27,7 @@ on:
 
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: down
@@ -37,7 +39,7 @@ jobs:
         with:
           go-version-file: down/go.mod
           cache-dependency-path: down/go.sum
-      - run: brew install aria2
+      - run: sudo apt-get install -y -qq aria2
       - run: go vet ./...
       - run: go test ./...
       - run: go build -o down ./cmd/down && ./down version

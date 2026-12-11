@@ -22,6 +22,10 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"golang.org/x/term"
+
+	"github.com/ashishbhatiya18/cli/common/prompt"
+	"github.com/ashishbhatiya18/cli/common/size"
 	brcli "github.com/ashishbhatiya18/home/internal/br/cli"
 	"github.com/ashishbhatiya18/home/internal/br/secret"
 	"github.com/ashishbhatiya18/home/internal/check"
@@ -30,12 +34,10 @@ import (
 	"github.com/ashishbhatiya18/home/internal/homesetup"
 	"github.com/ashishbhatiya18/home/internal/node"
 	"github.com/ashishbhatiya18/home/internal/notify"
-	"github.com/ashishbhatiya18/home/internal/prompt"
 	"github.com/ashishbhatiya18/home/internal/registry"
 	"github.com/ashishbhatiya18/home/internal/remote"
 	"github.com/ashishbhatiya18/home/internal/service"
 	"github.com/ashishbhatiya18/home/internal/stack"
-	"golang.org/x/term"
 )
 
 var version = "dev"
@@ -143,6 +145,8 @@ Background jobs (each its own brew service: home-backup, home-check, home-cleanu
   home jobs run <job>               run one now (backup, check, cleanup, deploy, videos)
   home install [job…]               install and start the services (all by default)
   home uninstall [job…]             stop them
+  home web [--open=false]           web console of the jobs (status, home-videos progress, logs)
+                                    at http://127.0.0.1:11112/, in the foreground until Ctrl-C
 
 Setup:
   home registry login <host>        read-only login to check private images (Keychain)
@@ -159,6 +163,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	brcli.Version = version
+	prompt.PassphraseEnv = "HOME_BR_PASSPHRASE" // test-only: answers the backup-password prompt
 	args := os.Args[1:]
 	cmd := ""
 	if len(args) > 0 {
@@ -326,6 +331,8 @@ func run(ctx context.Context, cmd string, args []string) error {
 		return a.deployCmd(ctx, args)
 	case "jobs":
 		return a.jobsCmd(ctx, args)
+	case "web":
+		return a.webCmd(ctx, args)
 	case "cloud":
 		return a.cloudCmd(ctx, args)
 	case "tunnel":
@@ -826,11 +833,11 @@ func (a *app) diskCmd(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%s: %s used of %s (%d%%), %s free\n\n", n.Name, node.Human(rep.Used), node.Human(rep.Size), rep.Percent, node.Human(rep.Avail))
+	fmt.Printf("%s: %s used of %s (%d%%), %s free\n\n", n.Name, size.Bytes(rep.Used), size.Bytes(rep.Size), rep.Percent, size.Bytes(rep.Avail))
 	if len(rep.Dirs) > 0 {
 		fmt.Println("Largest directories (for your information; not offered for deletion):")
 		for _, d := range rep.Dirs {
-			fmt.Printf("  %9s  %s\n", node.Human(d.Bytes), d.Path)
+			fmt.Printf("  %9s  %s\n", size.Bytes(d.Bytes), d.Path)
 		}
 		fmt.Println()
 	}
@@ -845,14 +852,14 @@ func (a *app) diskCmd(ctx context.Context, args []string) error {
 	var total int64
 	labels := make([]string, len(rep.Cleanups))
 	for i, cl := range rep.Cleanups {
-		labels[i] = fmt.Sprintf("%-22s %8s  %s", cl.Name, node.Human(cl.Bytes), cl.Detail)
+		labels[i] = fmt.Sprintf("%-22s %8s  %s", cl.Name, size.Bytes(cl.Bytes), cl.Detail)
 		total += cl.Bytes
 		if !*clean {
 			fmt.Println("  " + labels[i])
 		}
 	}
 	if !*clean {
-		fmt.Printf("\n  ≈ %s in total — run `home node disk %s --clean` to choose what to reclaim\n", node.Human(total), n.Name)
+		fmt.Printf("\n  ≈ %s in total — run `home node disk %s --clean` to choose what to reclaim\n", size.Bytes(total), n.Name)
 		return nil
 	}
 	chosen := rep.Cleanups
@@ -871,7 +878,7 @@ func (a *app) diskCmd(ctx context.Context, args []string) error {
 	}
 	after, err := c.Disk(ctx, *days)
 	if err == nil {
-		fmt.Printf("\n✓ %s: %d%% → %d%% used, %s freed\n", n.Name, rep.Percent, after.Percent, node.Human(rep.Used-after.Used))
+		fmt.Printf("\n✓ %s: %d%% → %d%% used, %s freed\n", n.Name, rep.Percent, after.Percent, size.Bytes(rep.Used-after.Used))
 	}
 	return nil
 }

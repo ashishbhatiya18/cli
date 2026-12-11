@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ashishbhatiya18/cli/common/prompt"
 	brconfig "github.com/ashishbhatiya18/home/internal/br/config"
 	"github.com/ashishbhatiya18/home/internal/homecfg"
-	"github.com/ashishbhatiya18/home/internal/prompt"
 	"github.com/ashishbhatiya18/home/internal/remote"
 )
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds one CLI for every platform it ships on and packs it for a release.
 #
-#   scripts/build.sh home|down|otelgenie [VERSION]
+#   scripts/build.sh home|down|otelgenie|webtty [VERSION]
 #
 # Writes to dist/: per platform the plain executable (<cli>_<os>_<arch>[.exe]),
 # an archive holding only it (.tar.gz, or .zip on Windows), and checksums.txt
@@ -18,6 +18,10 @@ case "$cli" in
   home)      targets="darwin/arm64 darwin/amd64" ;; # macOS only: osascript, Keychain, launchd
   down)      targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64" ;;
   otelgenie) targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64" ;;
+  # Rust, cross-built as static musl with cargo-zigbuild. No macOS builds:
+  # ring's C code doesn't cross-compile to macOS from Linux, and macOS runners
+  # are rarely available.
+  webtty)    targets="linux/amd64 linux/arm64" ;;
   *) echo "unknown CLI: $cli" >&2; exit 1 ;;
 esac
 
@@ -25,6 +29,9 @@ cd "$root/$cli"
 if [ "$cli" = otelgenie ]; then # the page, built as plain files, goes inside the program
   (cd web && npm ci --silent && npm run build)
   rm -rf cmd/otelgenie/ui && cp -R web/out cmd/otelgenie/ui
+fi
+if [ "$cli" = webtty ]; then # the server embeds web/dist
+  (cd web && npm ci --silent && npm run build)
 fi
 
 dist="$root/dist"
@@ -34,8 +41,14 @@ for target in $targets; do
   exe="$cli"; [ "$os" = windows ] && exe="$cli.exe"
   stage="$dist/stage/$os-$arch"
   mkdir -p "$stage"
-  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
-    go build -trimpath -ldflags "-s -w -X main.version=$version" -o "$stage/$exe" "./cmd/$cli"
+  if [ "$cli" = webtty ]; then
+    triple="$( [ "$arch" = arm64 ] && echo aarch64 || echo x86_64 )-$( [ "$os" = darwin ] && echo apple-darwin || echo unknown-linux-musl )"
+    (cd server && cargo zigbuild --quiet --release --locked --target "$triple")
+    cp "server/target/$triple/release/webtty" "$stage/$exe"
+  else
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
+      go build -trimpath -ldflags "-s -w -X main.version=$version" -o "$stage/$exe" "./cmd/$cli"
+  fi
   name="${cli}_${os}_$arch"
   if [ "$os" = windows ]; then
     (cd "$stage" && zip -q "$dist/$name.zip" "$exe")

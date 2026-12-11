@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ashishbhatiya18/cli/common/size"
 	"github.com/ashishbhatiya18/home/internal/homecfg"
 	"github.com/ashishbhatiya18/home/internal/immich"
 	"github.com/ashishbhatiya18/home/internal/notify"
@@ -102,7 +103,7 @@ func immichStatus() error {
 			failed = append(failed, e.At.Format("2006-01-02")+"  "+e.Path+": "+e.Note)
 		}
 	}
-	fmt.Printf("treated: %d videos, saved %s\n", done, immich.Human(saved))
+	fmt.Printf("treated: %d videos, saved %s\n", done, size.Bytes(saved))
 	for n, c := range notes {
 		fmt.Printf("skipped: %d — %s\n", c, n)
 	}
@@ -170,7 +171,7 @@ func (a *app) videosJob(ctx context.Context, force bool) error {
 // videosReminder sends the daily queue reminder: whatever the power state, so
 // a queue stuck behind a Mac on battery still shows up.
 func videosReminder(ctx context.Context, x *immich.Runner) {
-	n, size, err := x.Pending(ctx)
+	n, pending, err := x.Pending(ctx)
 	if err != nil {
 		log.Printf("videos reminder: %v", err)
 		return // retried next hour
@@ -183,7 +184,7 @@ func videosReminder(ctx context.Context, x *immich.Runner) {
 			saved += e.From - e.To
 		}
 	}
-	msg := fmt.Sprintf("%d videos pending (%s); %d treated so far, saved %s", n, immich.Human(size), done, immich.Human(saved))
+	msg := fmt.Sprintf("%d videos pending (%s); %d treated so far, saved %s", n, size.Bytes(pending), done, size.Bytes(saved))
 	if n > 0 {
 		notify.Send("home: Immich videos queue", msg)
 	}
