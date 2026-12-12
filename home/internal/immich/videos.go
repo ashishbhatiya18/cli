@@ -89,16 +89,17 @@ func ReadState(p string) (State, error) {
 	return s, json.Unmarshal(b, &s)
 }
 
-// Retry forgets the failed videos, so the next run tries them again with a
-// fresh count of tries; it returns how many.
-func Retry(p string) (int, error) {
+// Retry forgets the videos with the given result ("failed" or "skipped"), so
+// the next run tries them again (failed ones with a fresh count of tries); it
+// returns how many.
+func Retry(p, result string) (int, error) {
 	s, err := ReadState(p)
 	if err != nil {
 		return 0, err
 	}
 	n := 0
 	for id, e := range s {
-		if e.Result == "failed" {
+		if e.Result == result {
 			delete(s, id)
 			n++
 		}

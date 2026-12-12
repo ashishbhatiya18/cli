@@ -220,8 +220,9 @@ and takes ~1 GB of memory, so more would only make an 8 GB M1 swap.
 Immich's checksum stays the original's, because phones dedupe their backups by
 it; a new one would make them upload the original again. Every video is tried
 once (`~/.local/state/home/immich-videos.json`); `home immich status` lists
-what was treated, skipped and failed, and `home immich retry` (or the Retry
-button in `home web`) makes the next run try the failed ones again. Re-encoding is lossy: back up the
+what was treated, skipped and failed, and `home immich retry [--skipped]` (or the Retry
+buttons in `home web`) makes the next run try the failed (or skipped) ones
+again — e.g. skipped ones after changing `preset`, `crf` or `min_saving`. Re-encoding is lossy: back up the
 originals first if the server holds the only copy.
 
 ```yaml

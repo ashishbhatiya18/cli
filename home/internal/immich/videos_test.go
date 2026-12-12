@@ -112,9 +112,12 @@ func TestQueue(t *testing.T) {
 
 func TestRetry(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "s.json")
-	State{"a": {Result: "failed", Tries: 3}, "b": {Result: "done"}, "c": {Result: "failed"}}.Save(p)
-	if n, err := Retry(p); n != 2 || err != nil {
-		t.Fatalf("Retry = %d, %v", n, err)
+	State{"a": {Result: "failed", Tries: 3}, "b": {Result: "done"}, "c": {Result: "failed"}, "d": {Result: "skipped"}}.Save(p)
+	if n, err := Retry(p, "failed"); n != 2 || err != nil {
+		t.Fatalf("Retry failed = %d, %v", n, err)
+	}
+	if n, err := Retry(p, "skipped"); n != 1 || err != nil {
+		t.Fatalf("Retry skipped = %d, %v", n, err)
 	}
 	if s := LoadState(p); len(s) != 1 || s["b"].Result != "done" {
 		t.Errorf("state after retry = %v", s)

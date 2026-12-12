@@ -47,7 +47,7 @@ func (a *app) immichRunner(logf func(string, ...any)) (*immich.Runner, error) {
 }
 
 func (a *app) immichCmd(ctx context.Context, args []string) error {
-	const usage = "usage: home immich compress [--dry-run] [--limit N] | home immich status | home immich retry"
+	const usage = "usage: home immich compress [--dry-run] [--limit N] | home immich status | home immich retry [--skipped]"
 	if len(args) == 0 {
 		return errors.New(usage)
 	}
@@ -77,15 +77,22 @@ func (a *app) immichCmd(ctx context.Context, args []string) error {
 	case "status":
 		return immichStatus()
 	case "retry":
-		n, err := immich.Retry(immichStatePath())
+		fs := flag.NewFlagSet("immich retry", flag.ExitOnError)
+		skipped := fs.Bool("skipped", false, "retry the skipped videos instead of the failed ones")
+		fs.Parse(args[1:])
+		result := "failed"
+		if *skipped {
+			result = "skipped"
+		}
+		n, err := immich.Retry(immichStatePath(), result)
 		if err != nil {
 			return err
 		}
 		if n == 0 {
-			fmt.Println("no failed videos")
+			fmt.Printf("no %s videos\n", result)
 			return nil
 		}
-		fmt.Printf("%d failed video(s) will be tried again from the next run (the home-videos job starts one within 5 minutes of the current run ending; `brew services restart home-videos` starts one now, interrupting its encodes)\n", n)
+		fmt.Printf("%d %s video(s) will be tried again from the next run (the home-videos job starts one within 5 minutes of the current run ending; `brew services restart home-videos` starts one now, interrupting its encodes)\n", n, result)
 		return nil
 	}
 	return errors.New(usage)
