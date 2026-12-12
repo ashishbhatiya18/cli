@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/dns/dnsmessage"
 )
 
 func TestProxySendsUpstreamHost(t *testing.T) {
@@ -50,5 +52,20 @@ func TestLoadConfig(t *testing.T) {
 		if _, err := loadConfig(write(bad)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: got %v, want %q", bad, err, want)
 		}
+	}
+}
+
+func TestFirstA(t *testing.T) {
+	b := dnsmessage.NewBuilder(nil, dnsmessage.Header{Response: true})
+	b.StartAnswers()
+	name := dnsmessage.MustNewName("jelly.ab18.in.")
+	b.CNAMEResource(dnsmessage.ResourceHeader{Name: name, Class: dnsmessage.ClassINET}, dnsmessage.CNAMEResource{CNAME: name})
+	b.AResource(dnsmessage.ResourceHeader{Name: name, Class: dnsmessage.ClassINET}, dnsmessage.AResource{A: [4]byte{100, 108, 211, 112}})
+	msg, _ := b.Finish()
+	if got := firstA(msg); got != "100.108.211.112" {
+		t.Fatalf("firstA = %q", got)
+	}
+	if got := firstA([]byte("junk")); got != "" {
+		t.Fatalf("firstA(junk) = %q", got)
 	}
 }

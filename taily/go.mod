@@ -4,6 +4,7 @@ go 1.27.4
 
 require (
 	github.com/ashishbhatiya18/cli/common v0.0.0-00010101000000-000000000000
+	golang.org/x/net v0.62.0
 	gopkg.in/yaml.v3 v3.0.1
 	tailscale.com v1.106.5
 )
@@ -42,7 +43,6 @@ require (
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb // indirect
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba // indirect
-	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/oauth2 v0.37.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect

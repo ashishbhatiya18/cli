@@ -24,7 +24,9 @@ import (
 	"syscall"
 
 	"github.com/ashishbhatiya18/cli/common/brew"
+	"golang.org/x/net/dns/dnsmessage"
 	"gopkg.in/yaml.v3"
+	"tailscale.com/client/local"
 	"tailscale.com/tsnet"
 )
 
@@ -186,18 +188,20 @@ func serve(ctx context.Context, config, dir string) error {
 	defer ts.Close()
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.Proxy = nil
+	lc, err := ts.LocalClient()
+	if err != nil {
+		return err
+	}
 	tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-		// Resolve with the system resolver (a name may resolve publicly to
-		// its tailnet IP), then route the IP over the tailnet.
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil {
 			return nil, err
 		}
-		ips, err := net.DefaultResolver.LookupHost(ctx, host)
+		ip, err := resolve(ctx, lc, host)
 		if err != nil {
 			return nil, err
 		}
-		return ts.Dial(ctx, network, net.JoinHostPort(ips[0], port))
+		return ts.Dial(ctx, network, net.JoinHostPort(ip, port))
 	}
 
 	errs := make(chan error, len(c.Services))
@@ -218,6 +222,50 @@ func serve(ctx context.Context, config, dir string) error {
 		srv.Close()
 	}
 	return err
+}
+
+// resolve looks host up with the tailnet's DNS (MagicDNS and split DNS, which
+// this machine's resolver doesn't have without the Tailscale app), then with
+// the system resolver.
+func resolve(ctx context.Context, lc *local.Client, host string) (string, error) {
+	if net.ParseIP(host) != nil {
+		return host, nil
+	}
+	if msg, _, err := lc.QueryDNS(ctx, host, "A"); err == nil {
+		if ip := firstA(msg); ip != "" {
+			return ip, nil
+		}
+	}
+	ips, err := net.DefaultResolver.LookupHost(ctx, host)
+	if err != nil {
+		return "", fmt.Errorf("%w (not in the tailnet's DNS either)", err)
+	}
+	return ips[0], nil
+}
+
+// firstA returns the first A record of a DNS response, or "".
+func firstA(msg []byte) string {
+	var p dnsmessage.Parser
+	if _, err := p.Start(msg); err != nil || p.SkipAllQuestions() != nil {
+		return ""
+	}
+	for {
+		h, err := p.AnswerHeader()
+		if err != nil {
+			return ""
+		}
+		if h.Type != dnsmessage.TypeA {
+			if p.SkipAnswer() != nil {
+				return ""
+			}
+			continue
+		}
+		a, err := p.AResource()
+		if err != nil {
+			return ""
+		}
+		return net.IP(a.A[:]).String()
+	}
 }
 
 // proxy forwards everything (websockets included) to target, with target's
