@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Builds one CLI for every platform it ships on and packs it for a release.
 #
-#   scripts/build.sh home|down|otelgenie|webtty [VERSION]
+#   scripts/build.sh home|down|otelgenie|webtty|taily [VERSION]
 #
 # Writes to dist/: per platform the plain executable (<cli>_<os>_<arch>[.exe]),
 # an archive holding only it (.tar.gz, or .zip on Windows), and checksums.txt
 # over all of them. The Homebrew formulas and install scripts read these names.
 set -euo pipefail
 
-cli="${1:?say which CLI: home, down or otelgenie}"
+cli="${1:?say which CLI: home, down, otelgenie, webtty or taily}"
 version="${2:-dev}"
 version="${version#"$cli"-}"
 version="${version#v}"
@@ -16,7 +16,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 
 case "$cli" in
   home)      targets="darwin/arm64 darwin/amd64" ;; # macOS only: osascript, Keychain, launchd
-  down)      targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64" ;;
+  down|taily) targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64" ;;
   otelgenie) targets="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64" ;;
   # Rust, cross-built as static musl with cargo-zigbuild. No macOS builds:
   # ring's C code doesn't cross-compile to macOS from Linux, and macOS runners

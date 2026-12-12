@@ -25,6 +25,14 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: gomod
+    directory: /taily
+    schedule:
+      interval: weekly
+    groups:
+      taily-go:
+        patterns: ["*"]
+
+  - package-ecosystem: gomod
     directory: /common
     schedule:
       interval: weekly

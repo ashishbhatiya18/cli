@@ -8,6 +8,7 @@ Command-line tools, each in its own directory with its own Go module (webtty: Ru
 | [`home`](home/) | Run a homelab from a Mac: nodes, stacks, deploys, upgrades, encrypted backups | macOS |
 | [`down`](down/) | Download magnet links, torrents, YouTube and URLs, then clean up the leftovers | macOS, Linux |
 | [`otelgenie`](otelgenie/) | From a collector endpoint to working OpenTelemetry, guided, on your own machine | macOS, Linux, Windows |
+| [`taily`](taily/) | Use tailnet services (Jellyfin…) from devices on this network, as a Homebrew service | macOS, Linux |
 | [`webtty`](webtty/) | Browser terminal (Claude, agy, shell), files and git diffs over SSH; Rust | Linux |
 
 ## Install
@@ -19,6 +20,7 @@ brew install ashishbhatiya18/tap/home
 brew install ashishbhatiya18/tap/down
 brew install ashishbhatiya18/tap/otelgenie
 brew install ashishbhatiya18/tap/webtty
+brew install ashishbhatiya18/tap/taily
 ```
 
 Or download the executable from the [releases](https://github.com/ashishbhatiya18/cli/releases):

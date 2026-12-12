@@ -1,0 +1,55 @@
+# taily: test on every change to taily/. On a taily-vX.Y.Z tag, or by hand for an
+# existing tag (Run workflow), release it with release.yml.
+name: taily
+
+on:
+  push:
+    branches: [main]
+    tags: ["taily-v*"]
+    paths:
+      - taily/**
+      - scripts/build.sh
+      - common/**
+      - .github/workflows/taily.yml
+      - .github/workflows/release.yml
+  pull_request:
+    paths:
+      - taily/**
+      - scripts/build.sh
+      - common/**
+      - .github/workflows/taily.yml
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish (e.g. taily-v1.2.3)"
+        required: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taily
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: taily/go.mod
+          cache-dependency-path: taily/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -o taily ./cmd/taily && ./taily version
+  release:
+    needs: test
+    if: startsWith(inputs.tag || github.ref_name, 'taily-v')
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+    with:
+      cli: taily
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets:
+      TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}

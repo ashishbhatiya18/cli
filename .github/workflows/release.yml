@@ -1,4 +1,4 @@
-# Called by home.yml, down.yml, otelgenie.yml and webtty.yml on a <cli>-vX.Y.Z tag:
+# Called by home.yml, down.yml, otelgenie.yml, webtty.yml and taily.yml on a <cli>-vX.Y.Z tag:
 #   1. scripts/build.sh builds the CLI for every platform it ships on;
 #   2. a GitHub release named after the tag gets the plain executables, their
 #      archives and checksums.txt (direct downloads, install scripts);

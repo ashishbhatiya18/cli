@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Monorepo of independent CLIs: Go `home/`, `down/`, `otelgenie/`, and Rust `webtty/` (`server/` embeds the Vite page in `web/dist`). Each has its own module and `README.md`, the Go ones a `CLAUDE.md` (otelgenie's is `otelgenie/web/CLAUDE.md`); read the one for the CLI you work on and run its tools inside that directory. The homelab repo builds its webtty container image from webtty's release executable (`nodes/ab/webtty/Dockerfile`, pinned version).
+Monorepo of independent CLIs: Go `home/`, `down/`, `otelgenie/`, `taily/`, and Rust `webtty/` (`server/` embeds the Vite page in `web/dist`). Each has its own module and `README.md`, the Go ones a `CLAUDE.md` (otelgenie's is `otelgenie/web/CLAUDE.md`); read the one for the CLI you work on and run its tools inside that directory. The homelab repo builds its webtty container image from webtty's release executable (`nodes/ab/webtty/Dockerfile`, pinned version).
 
 Shared code lives in the `common/` module (`github.com/ashishbhatiya18/cli/common`), which each CLI requires as `v0.0.0` with `replace … => ../common` in its go.mod (so builds need the whole repo checked out; Homebrew installs prebuilt binaries): `prompt` (terminal input from /dev/tty: lines, passwords, yes/no, choices; `PassphraseEnv` is opt-in, home sets it), `size` (`Bytes`, binary units), `brew` (Homebrew and `brew services`). Put code here only when two CLIs use it.
 
