@@ -6,7 +6,7 @@ require (
 	github.com/ashishbhatiya18/cli/common v0.0.0-00010101000000-000000000000
 	golang.org/x/net v0.62.0
 	gopkg.in/yaml.v3 v3.0.1
-	tailscale.com v1.106.5
+	tailscale.com v1.106.7
 )
 
 require (
